@@ -328,10 +328,15 @@ Your Help Wanted
 
  * If you are willing to spend some time searching, we could do with some more test IBANs for most countries, especially smaller ones...
 
+News: December 2026
+-------------------
+__[Version 5.0.5](https://github.com/globalcitizen/php-iban/releases/tag/v5.0.5)__ has been released.
+ * Fix ISO 7064 MOD 97-10 national checksum `97` and `98` wrapping behavior thought to affect `PT`, `RS`, `SI`, `ME`, `MK` and `TL` in ~2.1% of cases.
+
 News: November 2026
 -------------------
 __[Version 5.0.4](https://github.com/globalcitizen/php-iban/releases/tag/v5.0.4)__ has been released.
- * Fix BE checksums for 1/97 cases (thanks @bardrop)
+ * Apparent fix for BE pre-IBAN national checksums in rare cases (thanks @bardrop)
 
 __[Version 5.0.3](https://github.com/globalcitizen/php-iban/releases/tag/v5.0.3)__ has been released.
  * Add FK, LY, MN, SO and fix SEPA flags for BI, DJ, HN, NI, VA - #147
