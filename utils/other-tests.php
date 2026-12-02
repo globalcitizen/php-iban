@@ -192,6 +192,39 @@ foreach($test_data as $this_test) {
  print "OK.\n";
 }
 
+# === ISO 7064 MOD 97-10 national checksums =====================
+# The check is 98 - ((BBAN less the check) x 100 mod 97), so it
+# runs from '02' to '98'. Checks '97' and '98' must not wrap to
+# '00' and '01'.
+$test_data = array(	# input				# expected national checksum
+			array('PT50000201231234567804697',	'97'),	# Portugal
+			array('PT50000201231234567807898',	'98'),	# Portugal
+			array('RS35260005601001601097',		'97'),	# Serbia
+			array('SI56191000000102098',		'98'),	# Slovenia
+			array('PT50000201231234567890154',	'54'),	# SWIFT registry example
+             );
+foreach($test_data as $this_test) {
+ list($input,$expected) = $this_test;
+ print " - ISO 7064 MOD 97-10 national checksum for '$input'... ";
+ $found = iban_find_nationalchecksum($input);
+ if($found !== $expected) {
+  print "FAILED (find: expected '$expected', received '$found')\n";
+  exit(1);
+ }
+ if(iban_verify_nationalchecksum($input) !== true) {
+  print "FAILED (verify did not return true)\n";
+  exit(1);
+ }
+ # break the check, then set it again
+ $broken = substr($input,0,-2) . '11';
+ $fixed = iban_set_nationalchecksum($broken);
+ if($fixed !== $input) {
+  print "FAILED (set: expected '$input', received '$fixed')\n";
+  exit(1);
+ }
+ print "OK.\n";
+}
+
 # === registry countries ======================================
 # Countries listed as supported in README.md must be in the registry
 $test_data = array('FK','LY','MN','SO');

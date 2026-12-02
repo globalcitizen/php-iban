@@ -1068,7 +1068,8 @@ function _iso7064_mod97_10_generated($input) {
   $p = (($p + $val) * $radix) % $modulus;
  }
 $p = ($p*$radix) % $modulus;
- $checksum = ($modulus - $p + 1) % $modulus;
+ # the check is 98 - p, from 02 to 98 (do not wrap 97 and 98 to 00 and 01)
+ $checksum = $modulus - $p + 1;
  $second = $checksum % $radix;
  $first = ($checksum - $second) / $radix;
  return substr($output_values,$first,1) . substr($output_values,$second,1);
