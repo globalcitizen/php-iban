@@ -202,6 +202,10 @@ $test_data = array(	# input				# expected national checksum
 			array('RS35260005601001601097',		'97'),	# Serbia
 			array('SI56191000000102098',		'98'),	# Slovenia
 			array('PT50000201231234567890154',	'54'),	# SWIFT registry example
+			array('RS35908504100000769397',		'97'),	# Serbia, Narodna banka Srbije (908)
+			array('RS35908500100012897798',		'98'),	# Serbia, Narodna banka Srbije (908)
+			array('SI56010000000200097',		'97'),	# Slovenia, Bank of Slovenia (01)
+			array('SI56010000000300007',		'07'),	# Slovenia, Bank of Slovenia (01)
              );
 foreach($test_data as $this_test) {
  list($input,$expected) = $this_test;
