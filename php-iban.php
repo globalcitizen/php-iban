@@ -1406,6 +1406,34 @@ function _damm($input) {
  return $checksum;
 }
 
+# Implement the national checksum for a Finland (FI) IBAN
+#  The last digit of the BBAN is a Luhn check digit over the first 13 digits
+#  (Source: ECBS TR201 v3.23, chapter Finland)
+function _iban_nationalchecksum_implementation_fi($iban,$mode) {
+ if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
+ $bban = iban_get_bban_part($iban);
+ $nationalchecksum = iban_get_nationalchecksum_part($iban);
+ # the check digit makes the Luhn sum of the whole BBAN a multiple of 10
+ $expected_nationalchecksum = (string)((10 - _luhn(substr($bban,0,-1) . '0')) % 10);
+ if($mode=='find') {
+  return $expected_nationalchecksum;
+ }
+ elseif($mode=='set') {
+  if($expected_nationalchecksum === '') { return ''; }
+  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
+ }
+ elseif($mode=='verify') {
+  if($expected_nationalchecksum === '') { return false; }
+  return ($nationalchecksum === $expected_nationalchecksum);
+ }
+}
+
+# Implement the national checksum for an Aland Islands (AX) IBAN
+#  Same as Finland (FI)
+function _iban_nationalchecksum_implementation_ax($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fi($iban,$mode);
+}
+
 # Implement the national checksum for an Italian (IT) IBAN
 function _iban_nationalchecksum_implementation_it($iban,$mode) {
  if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
