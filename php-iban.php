@@ -752,6 +752,30 @@ function _iban_nationalchecksum_implementation_es_mod11_helper($numero) {
  return $chequeo;
 }
 
+# Implement the national checksum for an Algeria (DZ) IBAN
+#  The RIB key is calculated like the French RIB key, but over the branch code
+#  and the account number only (without the bank code):
+#  97 - mod97( branch . account . '00' )
+#  (Source: Bank of Algeria, Instruction n°06-2004, which replaces Instruction n°62-94)
+function _iban_nationalchecksum_implementation_dz($iban,$mode) {
+ if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
+ $bban = iban_get_bban_part($iban);
+ $nationalchecksum = iban_get_nationalchecksum_part($iban);
+ # branch code (5 digits) and account number (10 digits), without the bank code and the key
+ $branch_and_account = substr($bban,3,15);
+ $expected_nationalchecksum = 97 - iban_mod97_10_checksum($branch_and_account . '00');
+ if(strlen($expected_nationalchecksum) == 1) { $expected_nationalchecksum = '0' . $expected_nationalchecksum; }
+ if($mode=='find') {
+  return $expected_nationalchecksum;
+ }
+ elseif($mode=='set') {
+  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
+ }
+ elseif($mode=='verify') {
+  return ($nationalchecksum == $expected_nationalchecksum);
+ }
+}
+
 # Implement the national checksum for a Spanish (ES) IBAN
 #  (Credit: @dem3trio, adapted from code on Spanish Wikipedia at https://es.wikipedia.org/wiki/C%C3%B3digo_cuenta_cliente)
 function _iban_nationalchecksum_implementation_es($iban,$mode) {
