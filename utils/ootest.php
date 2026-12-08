@@ -129,8 +129,10 @@ foreach($countries as $countrycode) {
  print " - natcksum " . $nationalchecksum . "\n";
 
  # if a national checksum was present, validate it
+ #  (countries with check digits at several positions have no national checksum offsets in the registry:
+ #   'find' then returns e.g. '1 and 2', which is checked through the 'verify' and 'set' codepaths below)
  $supposed_checksum = $myIban->FindNationalChecksum();
- if($supposed_checksum!='') {
+ if($supposed_checksum!='' && $nationalchecksum!='') {
   if($supposed_checksum != $nationalchecksum) {
    print "    (INVALID! Should be '" . $supposed_checksum . "'!)\n";
    exit(1);

@@ -1163,23 +1163,56 @@ function _iban_nationalchecksum_implementation_si($iban,$mode) {
  return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
 }
 
-# Implement the national checksum for Slovak Republic (SK) IBAN
-# Source of algorithm: https://www.nbs.sk/_img/Documents/_Legislativa/_Vestnik/OPAT8-09.pdf
-# Account number is currently verified only, it's possible to also add validation for bank code and account number prefix
-function _iban_nationalchecksum_implementation_sk($iban,$mode) {
- if ($mode !== 'verify') {
-  return '';
+# Implement the national checksum for a Czech Republic (CZ) IBAN
+#  The account number is a 6 digit prefix followed by a 10 digit base number.
+#  Both parts end with a MOD 11 check digit: the weighted sum (weights 10,5,8,4,2,1
+#  for the prefix, 6,3,7,9,10,5,8,4,2,1 for the base number) must be divisible by 11.
+#  A part that would need check digit 10 is invalid, and the base number must contain
+#  at least two non-zero digits.
+#  'find' returns both check digits as '<prefix> and <base number>'.
+#  (Source: Czech National Bank, Decree No. 169/2011 Coll.)
+function _iban_nationalchecksum_implementation_cz($iban,$mode) {
+ if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
+ $bban = iban_get_bban_part($iban);
+ $prefix = substr($bban,4,6);
+ $base = substr($bban,10,10);
+ $expected_prefix_checkdigit = _iban_nationalchecksum_implementation_cz_helper(substr($prefix,0,5),array(10,5,8,4,2));
+ $expected_base_checkdigit = _iban_nationalchecksum_implementation_cz_helper(substr($base,0,9),array(6,3,7,9,10,5,8,4,2));
+ if($mode=='find') {
+  return $expected_prefix_checkdigit . ' and ' . $expected_base_checkdigit;
  }
+ # no valid check digit exists for this account number
+ if($expected_prefix_checkdigit === '' || $expected_base_checkdigit === '') {
+  return ($mode=='set') ? '' : false;
+ }
+ if($mode=='set') {
+  $bban[9] = $expected_prefix_checkdigit;
+  $bban[19] = $expected_base_checkdigit;
+  return iban_get_country_part($iban) . iban_get_checksum_part($iban) . $bban;
+ }
+ elseif($mode=='verify') {
+  if(iban_get_country_part($iban) == 'CZ' && strlen(str_replace('0','',$base)) < 2) { return false; }
+  return (substr($prefix,-1) === $expected_prefix_checkdigit && substr($base,-1) === $expected_base_checkdigit);
+ }
+}
 
- $account = iban_get_account_part($iban);
- $weights = array(6, 3, 7, 9, 10, 5, 8, 4, 2, 1);
-
+# Calculate a Czech/Slovak MOD 11 check digit (the weight of the check digit itself is 1)
+#  Returns '' (empty string) when the check digit would be 10, which is not allowed.
+function _iban_nationalchecksum_implementation_cz_helper($digits,$weights) {
  $sum = 0;
- for ($i=0; $i < 10; $i++) {
-  $sum += $account[$i] * $weights[$i];
+ for($i=0;$i<strlen($digits);$i++) {
+  $sum += $digits[$i] * $weights[$i];
  }
+ $checkdigit = (11 - ($sum % 11)) % 11;
+ if($checkdigit == 10) { return ''; }
+ return (string)$checkdigit;
+}
 
- return $sum % 11 === 0;
+# Implement the national checksum for Slovak Republic (SK) IBAN
+#  Same account number structure and check digits as the Czech Republic (CZ).
+#  (Source: https://www.nbs.sk/_img/Documents/_Legislativa/_Vestnik/OPAT8-09.pdf)
+function _iban_nationalchecksum_implementation_sk($iban,$mode) {
+ return _iban_nationalchecksum_implementation_cz($iban,$mode);
 }
 
 # Implement the national checksum for MOD97-10 countries
