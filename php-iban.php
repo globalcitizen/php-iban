@@ -714,6 +714,33 @@ function _iso7064_mod97_10($str) {
  return (98-($check%97));
 }
 
+# Implement the national checksum for an Albania (AL) IBAN
+#  The 8th digit of the BBAN is a MOD 10 check digit over the bank and branch code
+#  (weights 9,7,3,1,9,7,3): (10 - (sum mod 10)) mod 10
+#  (Source: Bank of Albania, Regulation no. 42 of 16.07.2008 and Regulation no. 26 of 04.05.2022)
+function _iban_nationalchecksum_implementation_al($iban,$mode) {
+ if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
+ $bban = iban_get_bban_part($iban);
+ $nationalchecksum = iban_get_nationalchecksum_part($iban);
+ $weights = array(9,7,3,1,9,7,3);
+ $sum = 0;
+ for($i=0;$i<7;$i++) {
+  $sum += $bban[$i] * $weights[$i];
+ }
+ $expected_nationalchecksum = (string)((10 - ($sum % 10)) % 10);
+ if($mode=='find') {
+  return $expected_nationalchecksum;
+ }
+ elseif($mode=='set') {
+  if($expected_nationalchecksum === '') { return ''; }
+  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
+ }
+ elseif($mode=='verify') {
+  if($expected_nationalchecksum === '') { return false; }
+  return ($nationalchecksum === $expected_nationalchecksum);
+ }
+}
+
 # Implement the national checksum for a Belgium (BE) IBAN
 #  (Credit: @gaetan-be, fixed by @Olympic1)
 function _iban_nationalchecksum_implementation_be($iban,$mode) {
