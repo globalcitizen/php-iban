@@ -34,6 +34,25 @@ foreach($test_data as $this_test) {
  $i++;
 }
 
+# === national checksum with a BBAN that does not match the country format ===
+#  (a letter in place of a digit: no TypeError and no false 'true', but '')
+$test_data = array(
+			'ES912100041845020005133Q',	# Spain: TypeError on PHP 8 before
+			'NO93860111179Q7',		# Norway: TypeError on PHP 8 before
+			'BE6853900754703Q',		# Belgium: returned true before
+			'NL91ABNA041716430Q',		# Netherlands: returned true before
+             );
+$i=0;
+foreach($test_data as $this_test) {
+ print " - national checksum BBAN format test #$i... ";
+ if(iban_verify_nationalchecksum($this_test) !== '' || iban_find_nationalchecksum($this_test) !== '' || iban_set_nationalchecksum($this_test) !== '') {
+  print "FAILED.\n";
+  exit(1);
+ }
+ print "OK.\n";
+ $i++;
+}
+
 # === swift_official field ===================================
 print " - SWIFT official check for 'AA'... ";
 if(iban_country_get_country_swift_official('AA')) {
