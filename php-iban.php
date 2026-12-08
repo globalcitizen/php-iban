@@ -820,6 +820,13 @@ function _iban_nationalchecksum_implementation_cf($iban,$mode) {
  return _iban_nationalchecksum_implementation_fr($iban,$mode);
 }
 
+# Implement the national checksum for a Cameroon (CM) IBAN
+#  Cameroon uses the French RIB key, like the other CEMAC countries
+#  (NOTE: No official BEAC specification published; verified on bank issued RIBs)
+function _iban_nationalchecksum_implementation_cm($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+
 # Implement the national checksum for a Chad (TD) IBAN
 function _iban_nationalchecksum_implementation_td($iban,$mode) {
  return _iban_nationalchecksum_implementation_fr($iban,$mode);
