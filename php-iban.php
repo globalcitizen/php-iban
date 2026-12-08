@@ -969,6 +969,42 @@ function _iban_nationalchecksum_implementation_fr($iban,$mode) {
  }
 }
 
+# Implement the national checksum for a Russia (RU) IBAN
+#  The BBAN is the 9 digit BIK followed by the 20 digit account number. The 9th digit of the
+#  account number is a control key: the last 3 digits of the BIK followed by the account number,
+#  multiplied by the weights 7,1,3 (repeated), must give a sum that is divisible by 10.
+#  For a cash settlement centre (BIK ending in '000') '0' + digits 5-6 of the BIK are used instead.
+#  (Source: Bank of Russia, "Порядок расчета контрольного ключа в номере лицевого счета", 08.09.1997 N 515)
+function _iban_nationalchecksum_implementation_ru($iban,$mode) {
+ if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
+ $bban = iban_get_bban_part($iban);
+ $bik = substr($bban,0,9);
+ $account = substr($bban,9,20);
+ $nationalchecksum = iban_get_nationalchecksum_part($iban);
+ # the control key is only defined for numeric account numbers
+ if(!preg_match('/^\d{20}$/',$account)) { return ''; }
+ $prefix = (substr($bik,6,3) == '000') ? '0' . substr($bik,4,2) : substr($bik,6,3);
+ # calculate with a 0 in place of the control key
+ $number = $prefix . substr($account,0,8) . '0' . substr($account,9);
+ $weights = array(7,1,3);
+ $sum = 0;
+ for($i=0;$i<strlen($number);$i++) {
+  $sum += ($number[$i] * $weights[$i % 3]) % 10;
+ }
+ $expected_nationalchecksum = (string)((($sum % 10) * 3) % 10);
+ if($mode=='find') {
+  return $expected_nationalchecksum;
+ }
+ elseif($mode=='set') {
+  if($expected_nationalchecksum === '') { return ''; }
+  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
+ }
+ elseif($mode=='verify') {
+  if($expected_nationalchecksum === '') { return false; }
+  return ($nationalchecksum === $expected_nationalchecksum);
+ }
+}
+
 # Implement the national checksum for a Benin (BJ) IBAN
 function _iban_nationalchecksum_implementation_bj($iban,$mode) {
  return _iban_nationalchecksum_implementation_fr($iban,$mode);
