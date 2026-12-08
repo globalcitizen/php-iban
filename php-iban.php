@@ -1160,6 +1160,41 @@ $p = ($p*$radix) % $modulus;
  return substr($output_values,$first,1) . substr($output_values,$second,1);
 }
 
+# Implement the national checksum for a Croatia (HR) IBAN
+#  The BBAN is a 7 digit bank code followed by a 10 digit account number. The last digit
+#  of both is an ISO 7064 MOD 11,10 check digit.
+#  'find' returns both check digits as '<bank code> and <account number>'.
+#  (Source: HNB, Odluka o konstrukciji i upotrebi IBAN, Narodne novine 162/2004)
+function _iban_nationalchecksum_implementation_hr($iban,$mode) {
+ if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
+ $bban = iban_get_bban_part($iban);
+ $expected_bank_checkdigit = _iso7064_mod11_10(substr($bban,0,6));
+ $expected_account_checkdigit = _iso7064_mod11_10(substr($bban,7,9));
+ if($mode=='find') {
+  return $expected_bank_checkdigit . ' and ' . $expected_account_checkdigit;
+ }
+ elseif($mode=='set') {
+  $bban[6] = $expected_bank_checkdigit;
+  $bban[16] = $expected_account_checkdigit;
+  return iban_get_country_part($iban) . iban_get_checksum_part($iban) . $bban;
+ }
+ elseif($mode=='verify') {
+  return ($bban[6] === $expected_bank_checkdigit && $bban[16] === $expected_account_checkdigit);
+ }
+}
+
+# ISO 7064 MOD 11,10 check digit (hybrid system, used in Croatia)
+#  Returns a 1 character string '0'-'9'.
+function _iso7064_mod11_10($input) {
+ $p = 10;
+ for($i=0;$i<strlen($input);$i++) {
+  $p = ($p + $input[$i]) % 10;
+  if($p == 0) { $p = 10; }
+  $p = ($p * 2) % 11;
+ }
+ return (string)((11 - $p) % 10);
+}
+
 # Implement the national checksum for an Montenegro (ME) IBAN
 #  (NOTE: Reverse engineered)
 function _iban_nationalchecksum_implementation_me($iban,$mode) {
