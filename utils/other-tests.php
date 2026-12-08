@@ -239,6 +239,27 @@ foreach($test_data as $input) {
  }
 }
 
+# === IBAN check digits 00, 01 and 99 are invalid (ISO 13616: 02-98) =====
+$test_data = array(
+			      # input					# expected
+			array('AD9700040039000139439012',		true),		# correct check digits 97
+			array('AD0000040039000139439012',		false),		# 00 gives the same MOD97-10 result as 97
+			array('AZ98AZRT38050019440010268002',		true),		# correct check digits 98
+			array('AZ01AZRT38050019440010268002',		false),		# 01 gives the same MOD97-10 result as 98
+			array('AE020200000030124176201',		true),		# correct check digits 02
+			array('AE990200000030124176201',		false),		# 99 gives the same MOD97-10 result as 02
+             );
+$i=0;
+foreach($test_data as $this_test) {
+ print " - IBAN check digits test #$i... ";
+ if(verify_iban($this_test[0]) !== $this_test[1] || iban_verify_checksum($this_test[0]) !== $this_test[1]) {
+  print "FAILED.\n";
+  exit(1);
+ }
+ print "OK.\n";
+ $i++;
+}
+
 # Verify all of the example IBANs using the validate-list script
 $example_ibans_dir = dirname(__FILE__) . '/example-ibans/';
 if(!file_exists($example_ibans_dir) && is_dir($example_ibans_dir)) {

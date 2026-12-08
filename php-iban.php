@@ -124,6 +124,11 @@ function iban_verify_checksum($iban) {
  if ($result != 1) {
   return false;
  }
+ # ISO 13616 check digits are 02 to 98. 00, 01 and 99 give the same MOD97-10 result
+ # as 97, 98 and 02, so they also pass the test above and have to be rejected explicitly.
+ if (in_array(substr($iban,2,2),array('00','01','99'),true)) {
+  return false;
+ }
  return true;
 }
 
