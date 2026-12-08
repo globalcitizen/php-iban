@@ -519,9 +519,17 @@ global $_iban_registry;
 $_iban_registry = array();
 function _iban_load_registry() {
  global $_iban_registry;
+ # only try to read the file once: a missing registry.txt would otherwise be retried (with a warning) on every call
+ static $failed = false;
+ if($failed) { return; }
  # if the registry is not yet loaded, or has been corrupted, reload
  if(!is_array($_iban_registry) || count($_iban_registry)<1) {
   $data = file_get_contents(dirname(__FILE__) . '/registry.txt');
+  if($data === false) {
+   $failed = true;
+   $_iban_registry = array();
+   return;
+  }
   $lines = explode("\n",$data);
   array_shift($lines); # drop leading description line
   # loop through lines
