@@ -683,13 +683,14 @@ function _iso7064_mod112_catita($input) {
 # ISO 7064:1983.MOD 11-2
 # by goseaside@sina.com
 function _iso7064_mod112_goseaside($vString) {
- $sigma = '';
+ $sigma = 0;
  $wi = array(1, 2, 4, 8, 5, 10, 9, 7, 3, 6);
  $hash_map = array('1', '0', 'X', '9', '8', '7', '6', '5', '4', '3', '2');
  $i_size = strlen($vString);
  $bModify = '?' == substr($vString, -1);
  $i_size1 = $bModify ? $i_size : $i_size + 1;
- for ($i = 1; $i <= $i_size; $i++) { 
+ for ($i = 1; $i <= $i_size; $i++) {
+  if($bModify && $i == $i_size) { break; } # the trailing ? is not a digit
   $i1 = $vString[$i - 1] * 1;
   $w1 = $wi[($i_size1 - $i) % 10];
   $sigma += ($i1 * $w1) % 11; 
