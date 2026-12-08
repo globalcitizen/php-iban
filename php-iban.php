@@ -159,9 +159,12 @@ function iban_set_checksum($iban) {
 # Character substitution required for IBAN MOD97-10 checksum validation/generation
 #  $s  Input string (IBAN)
 function iban_checksum_string_replace($s) {
- $iban_replace_chars = range('A','Z');
- foreach (range(10,35) as $tempvalue) { $iban_replace_values[]=strval($tempvalue); }
- return str_replace($iban_replace_chars,$iban_replace_values,$s);
+ # A => 10, B => 11, ... Z => 35, built once; strtr() replaces all letters in a single pass
+ static $map = null;
+ if($map === null) {
+  $map = array_combine(range('A','Z'),array_map('strval',range(10,35)));
+ }
+ return strtr($s,$map);
 }
 
 # Same as below but actually returns resulting checksum
