@@ -1521,6 +1521,37 @@ function _iban_nationalchecksum_implementation_it($iban,$mode) {
  }
 }
 
+# Implement the national checksum for an Iceland (IS) IBAN
+#  The last 10 digits of the BBAN are the kennitala (national identification number)
+#  of the account holder. Its 9th digit is a MOD 11 check digit over the first 8 digits
+#  (weights 3,2,7,6,5,4,3,2): 11 - (sum mod 11), where 11 becomes 0. A kennitala that
+#  would need check digit 10 does not exist.
+#  (Source: ECBS TR201 v3.23, chapter Iceland)
+function _iban_nationalchecksum_implementation_is($iban,$mode) {
+ if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
+ $kennitala = substr(iban_get_bban_part($iban),-10);
+ $nationalchecksum = iban_get_nationalchecksum_part($iban);
+ $weights = array(3,2,7,6,5,4,3,2);
+ $sum = 0;
+ for($i=0;$i<8;$i++) {
+  $sum += $kennitala[$i] * $weights[$i];
+ }
+ $expected_nationalchecksum = (11 - ($sum % 11)) % 11;
+ if($expected_nationalchecksum == 10) { $expected_nationalchecksum = ''; }
+ $expected_nationalchecksum = (string)$expected_nationalchecksum;
+ if($mode=='find') {
+  return $expected_nationalchecksum;
+ }
+ elseif($mode=='set') {
+  if($expected_nationalchecksum === '') { return ''; }
+  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
+ }
+ elseif($mode=='verify') {
+  if($expected_nationalchecksum === '') { return false; }
+  return ($nationalchecksum === $expected_nationalchecksum);
+ }
+}
+
 # Implement the national checksum for a San Marino (SM) IBAN
 function _iban_nationalchecksum_implementation_sm($iban,$mode) {
   // San Marino adheres to Italian rules.
