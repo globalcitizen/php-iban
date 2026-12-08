@@ -1201,6 +1201,40 @@ function _iban_nationalchecksum_implementation_me($iban,$mode) {
  return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
 }
 
+# Implement the national checksum for a Hungary (HU) IBAN
+#  The BBAN is a 3 digit bank code, a 4 digit branch code, a check digit, a 15 digit
+#  account number and a second check digit. Both check digits are MOD 10 with the
+#  weights 9,7,3,1 (repeated): over the bank and branch code, and over the account number.
+#  'find' returns both check digits as '<bank and branch> and <account number>'.
+#  (Source: MNB rendelet 35/2017. (XII. 14.); ECBS TR201 v3.23, chapter Hungary)
+function _iban_nationalchecksum_implementation_hu($iban,$mode) {
+ if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
+ $bban = iban_get_bban_part($iban);
+ $expected_bank_checkdigit = _iban_nationalchecksum_implementation_hu_helper(substr($bban,0,7));
+ $expected_account_checkdigit = _iban_nationalchecksum_implementation_hu_helper(substr($bban,8,15));
+ if($mode=='find') {
+  return $expected_bank_checkdigit . ' and ' . $expected_account_checkdigit;
+ }
+ elseif($mode=='set') {
+  $bban[7] = $expected_bank_checkdigit;
+  $bban[23] = $expected_account_checkdigit;
+  return iban_get_country_part($iban) . iban_get_checksum_part($iban) . $bban;
+ }
+ elseif($mode=='verify') {
+  return ($bban[7] === $expected_bank_checkdigit && $bban[23] === $expected_account_checkdigit);
+ }
+}
+
+# Calculate a Hungarian MOD 10 check digit (weights 9,7,3,1 repeated)
+function _iban_nationalchecksum_implementation_hu_helper($digits) {
+ $weights = array(9,7,3,1);
+ $sum = 0;
+ for($i=0;$i<strlen($digits);$i++) {
+  $sum += $digits[$i] * $weights[$i % 4];
+ }
+ return (string)((10 - ($sum % 10)) % 10);
+}
+
 # Implement the national checksum for an Macedonia (MK) IBAN
 #  (NOTE: Reverse engineered)
 function _iban_nationalchecksum_implementation_mk($iban,$mode) {
