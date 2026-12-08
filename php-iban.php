@@ -1082,35 +1082,10 @@ function _iban_nationalchecksum_implementation_mk($iban,$mode) {
  return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
 }
 
-# Implement the national checksum for an Netherlands (NL) IBAN
-#  This applies to most banks, but not to 'INGB', therefore we
-#  treat it specially here.
-#  (Original code: Validate_NL PEAR class, since extended)
-function _iban_nationalchecksum_implementation_nl($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
- $bank = iban_get_bank_part($iban);
- if(strtoupper($bank) == 'INGB') {
-  return '';
- }
- $account = iban_get_account_part($iban);
- $checksum = 0;
- for ($i = 0; $i < 10; $i++) {
-  $checksum += ((int)$account[$i] * (10 - $i));
- }
- $remainder = $checksum % 11;
- if($mode=='verify') {
-  return ($remainder==0); # we return the result of mod11, if 0 it's good
- }
- elseif($mode=='set') {
-  if($remainder==0) {
-   return $iban; # we return as expected if the checksum is ok
-  }
-  return ''; # we return unimplemented if the checksum is bad
- }
- elseif($mode=='find') {
-  return ''; # does not make sense for this 0-digit checksum
- }
-}
+# Netherlands (NL): there is no national checksum. The former '11-proef' (elfproef)
+#  implementation was removed: since the move to IBAN (2014) banks issue account
+#  numbers that do not pass it (it already never applied to 'INGB'), so a failed
+#  elfproef does not mean the IBAN is wrong. The IBAN MOD 97-10 checksum is the only check.
 
 # Implement the national checksum for an Portugal (PT) IBAN
 #  (NOTE: Reverse engineered)
