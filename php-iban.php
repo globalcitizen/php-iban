@@ -829,6 +829,34 @@ function _iban_nationalchecksum_implementation_fr_letters2numbers_helper($bban) 
  return $allNumbers;
 }
 
+# Implement the national checksum for an Estonia (EE) IBAN
+#  The last digit of the domestic account number is a check digit, method 7-3-1
+#  from the right: (10 - (sum mod 10)) mod 10
+#  (Source: Eesti Pangaliit, "Siseriiklik kontonumber"; ECBS TR201 v3.23, chapter Estonia)
+function _iban_nationalchecksum_implementation_ee($iban,$mode) {
+ if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
+ $nationalchecksum = iban_get_nationalchecksum_part($iban);
+ # the account number without its check digit, read from the right
+ $account = strrev(substr(iban_get_account_part($iban),0,-1));
+ $weights = array(7,3,1);
+ $sum = 0;
+ for($i=0;$i<strlen($account);$i++) {
+  $sum += $account[$i] * $weights[$i % 3];
+ }
+ $expected_nationalchecksum = (string)((10 - ($sum % 10)) % 10);
+ if($mode=='find') {
+  return $expected_nationalchecksum;
+ }
+ elseif($mode=='set') {
+  if($expected_nationalchecksum === '') { return ''; }
+  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
+ }
+ elseif($mode=='verify') {
+  if($expected_nationalchecksum === '') { return false; }
+  return ($nationalchecksum === $expected_nationalchecksum);
+ }
+}
+
 # NOTE: Worryingly at least one domestic number found within CF online is
 #       not passing national checksum support. Perhaps banks do not issue
 #       with correct RIB (French-style national checksum) despite using
