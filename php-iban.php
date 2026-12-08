@@ -857,6 +857,36 @@ function _iban_nationalchecksum_implementation_km($iban,$mode) {
  return _iban_nationalchecksum_implementation_fr($iban,$mode);
 }
 
+# Implement the national checksum for a Costa Rica (CR) IBAN
+#  The BBAN is a fixed '0' followed by the 17 digit 'Cuenta Cliente'. Its last digit is
+#  a check digit: the first 16 digits multiplied by the weights 1..9,1..7, modulo 11,
+#  where a remainder of 10 gives check digit 1.
+#  (Source: BCCR, "Estándar físico - Compensación y Liquidación de Cheques", 2017)
+function _iban_nationalchecksum_implementation_cr($iban,$mode) {
+ if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
+ $bban = iban_get_bban_part($iban);
+ $nationalchecksum = iban_get_nationalchecksum_part($iban);
+ $weights = array(1,2,3,4,5,6,7,8,9,1,2,3,4,5,6,7);
+ $sum = 0;
+ for($i=0;$i<16;$i++) {
+  $sum += $bban[$i+1] * $weights[$i];
+ }
+ $expected_nationalchecksum = $sum % 11;
+ if($expected_nationalchecksum == 10) { $expected_nationalchecksum = 1; }
+ $expected_nationalchecksum = (string)$expected_nationalchecksum;
+ if($mode=='find') {
+  return $expected_nationalchecksum;
+ }
+ elseif($mode=='set') {
+  if($expected_nationalchecksum === '') { return ''; }
+  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
+ }
+ elseif($mode=='verify') {
+  if($expected_nationalchecksum === '') { return false; }
+  return ($nationalchecksum === $expected_nationalchecksum);
+ }
+}
+
 # Implement the national checksum for a Congo (CG) IBAN
 function _iban_nationalchecksum_implementation_cg($iban,$mode) {
  return _iban_nationalchecksum_implementation_fr($iban,$mode);
