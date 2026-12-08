@@ -857,6 +857,41 @@ function _iban_nationalchecksum_implementation_ga($iban,$mode) {
  return _iban_nationalchecksum_implementation_fr($iban,$mode);
 }
 
+# Implement the national checksum for a Burundi (BI) IBAN
+#  The RIB key is calculated like the French RIB key
+#  (NOTE: No official BRB text found; verified with the SWIFT IBAN registry example)
+function _iban_nationalchecksum_implementation_bi($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+
+# Implement the national checksum for a Madagascar (MG) IBAN
+#  The RIB key is calculated like the French RIB key
+#  (NOTE: No official BFM text found; verified on published Malagasy IBANs)
+function _iban_nationalchecksum_implementation_mg($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+
+# Implement the national checksum for a Mauritania (MR) IBAN
+#  The RIB key is calculated like the French RIB key
+#  (NOTE: No official BCM text found; verified with the SWIFT IBAN registry example)
+function _iban_nationalchecksum_implementation_mr($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+
+# Implement the national checksum for a Morocco (MA) IBAN
+#  The 24 digit RIB (bank code, city code, account number, key) uses the French RIB key
+#  (NOTE: No official Bank Al-Maghrib text found; verified on published Moroccan IBANs)
+function _iban_nationalchecksum_implementation_ma($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+
+# Implement the national checksum for a Tunisia (TN) IBAN
+#  The 20 digit RIB (bank code, branch code, account number, key) uses the French RIB key
+#  (Source: ECBS TR201 v3.23, chapter Tunisia)
+function _iban_nationalchecksum_implementation_tn($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+
 # Implement the national checksum for a Monaco (MC) IBAN
 #  (Credit: @gaetan-be)
 function _iban_nationalchecksum_implementation_mc($iban,$mode) {
