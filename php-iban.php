@@ -601,16 +601,16 @@ function _iban_get_info($iban,$code) {
 # Get information from the IBAN registry by country / code combination
 function _iban_country_get_info($country,$code) {
  if(is_null($country) || is_null($code)) { return false; }
- _iban_load_registry();
  global $_iban_registry;
- $country = strtoupper($country);
- $code = strtolower($code);
- if(array_key_exists($country,$_iban_registry)) {
-  if(array_key_exists($code,$_iban_registry[$country])) {
-   return $_iban_registry[$country][$code];
-  }
+ if(empty($_iban_registry)) { _iban_load_registry(); }
+ # Internal calls already pass an upper case country and a lower case code,
+ # so only convert the case when the direct lookup fails (isset is safe: values are never null)
+ if(!isset($_iban_registry[$country][$code])) {
+  $country = strtoupper($country);
+  $code = strtolower($code);
+  if(!isset($_iban_registry[$country][$code])) { return false; }
  }
- return false;
+ return $_iban_registry[$country][$code];
 }
 
 # Load common mistranscriptions from disk.
