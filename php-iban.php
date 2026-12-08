@@ -1406,6 +1406,33 @@ function _iban_nationalchecksum_implementation_tl($iban,$mode) {
  }
 }
 
+# Implement the national checksum for a Poland (PL) IBAN
+#  The 8th digit of the 8 digit bank sort code ('numer rozliczeniowy') is a check digit
+#  over the first 7 digits (weights 3,9,7,1,3,9,7): (10 - (sum mod 10)) mod 10
+#  (Source: NBP, Dziennik Urzędowy NBP 2025 poz. 29; ECBS TR201 v3.23, chapter Poland)
+function _iban_nationalchecksum_implementation_pl($iban,$mode) {
+ if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
+ $bban = iban_get_bban_part($iban);
+ $nationalchecksum = iban_get_nationalchecksum_part($iban);
+ $weights = array(3,9,7,1,3,9,7);
+ $sum = 0;
+ for($i=0;$i<7;$i++) {
+  $sum += $bban[$i] * $weights[$i];
+ }
+ $expected_nationalchecksum = (string)((10 - ($sum % 10)) % 10);
+ if($mode=='find') {
+  return $expected_nationalchecksum;
+ }
+ elseif($mode=='set') {
+  if($expected_nationalchecksum === '') { return ''; }
+  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
+ }
+ elseif($mode=='verify') {
+  if($expected_nationalchecksum === '') { return false; }
+  return ($nationalchecksum === $expected_nationalchecksum);
+ }
+}
+
 # Luhn Check
 # (Credit: Adapted from @gajus' https://gist.github.com/troelskn/1287893#gistcomment-857491)
 function _luhn($string) {
