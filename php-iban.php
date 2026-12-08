@@ -1271,40 +1271,25 @@ function _iban_nationalchecksum_implementation_sm($iban,$mode) {
   return _iban_nationalchecksum_implementation_it($iban,$mode);
 }
 
-# Italian (and San Marino's) checksum
-# (Credit: Translated by Francesco Zanoni from http://community.visual-basic.it/lucianob/archive/2004/12/26/2464.aspx)
+# Italian (and San Marino's) CIN check letter
+#  Every character of the BBAN without the CIN (digits 0-9, letters A=0 ... Z=25) is converted:
+#  on odd positions (1st, 3rd, ...) with the odd table below, on even positions it keeps its value.
+#  The CIN is the letter of (sum mod 26), A=0 ... Z=25.
+# (Credit: Translated by Francesco Zanoni from http://community.visual-basic.it/lucianob/archive/2004/12/26/2464.aspx, since simplified)
 # (Source: European Commettee of Banking Standards' Register of European Account Numbers (TR201 V3.23 — FEBRUARY 2007), 
 #          available at URL http://www.cnb.cz/cs/platebni_styk/iban/download/TR201.pdf)
 function _italian($input)
 {
-  $digits = str_split('0123456789');
-  $letters = str_split('ABCDEFGHIJKLMNOPQRSTUVWXYZ-. ');
-  $lengthOfBbanWithoutChecksum = 22;
-  $divisor = 26;
-  $evenList = array(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28);
-  $oddList = array(1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3, 6, 8, 12, 14, 16, 10, 22, 25, 24, 23, 27, 28, 26);
-
-  // Character value computation
-  $sum = 0;
-
-  for ($k = 0; $k < $lengthOfBbanWithoutChecksum; $k++) {
-
-    $i = array_search($input[$k], $digits);
-    if ($i === false) {
-      $i = array_search($input[$k], $letters);
-    }
-
-    // In case of wrong characters,
-    // an unallowed checksum value is returned.
-    if ($i === false) {
-      return '';
-    }
-
-    $sum += (($k % 2) == 0 ? $oddList[$i] : $evenList[$i]);
-
-  }
-
-  return $letters[$sum % $divisor];
+ # In case of wrong characters, an unallowed checksum value is returned.
+ if(!preg_match('/^[0-9A-Z]{22}$/',$input)) { return ''; }
+ $oddList = array(1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3, 6, 8, 12, 14, 16, 10, 22, 25, 24, 23);
+ $sum = 0;
+ for ($k = 0; $k < 22; $k++) {
+  $character = $input[$k];
+  $value = ($character >= '0' && $character <= '9') ? ord($character) - 48 : ord($character) - 65;
+  $sum += ($k % 2 == 0) ? $oddList[$value] : $value;
+ }
+ return chr(65 + $sum % 26);
 }
 
 
