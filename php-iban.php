@@ -45,6 +45,11 @@ function verify_iban($iban,$machine_format_only=false) {
 # remove IBAN from the start, if present, and remove
 # non basic roman letter / digit characters
 function iban_to_machine_format($iban) {
+ # Fast path: the IBAN is already in machine format (only A-Z and 0-9, no 'IBAN' prefix).
+ # This is the common case, because the internal functions normalize their input again.
+ if(strncmp($iban,'IBAN',4)!==0 && strncmp($iban,'IIBAN',5)!==0 && strspn($iban,'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')===strlen($iban)) {
+  return $iban;
+ }
  # Uppercase and trim spaces from left
  $iban = ltrim(strtoupper($iban));
  # Remove IIBAN or IBAN from start of string, if present
