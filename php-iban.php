@@ -1137,14 +1137,10 @@ function _iban_nationalchecksum_implementation_pt($iban,$mode) {
 }
 
 # Implement the national checksum for an Serbia (RS) IBAN
-#  (NOTE: Reverse engineered, including bank 'Narodna banka Srbije' (908) exception. For two 
-#         separately published and legitimate looking IBANs from that bank, there appears to
-#         be a +97 offset on the checksum, so we simply ignore all checksums for this bank.)
+#  (NOTE: Reverse engineered. The former exception for bank 'Narodna banka Srbije' (908),
+#         which appeared to have a +97 offset on the checksum, was caused by the 97/98
+#         bug in _iso7064_mod97_10_generated() that has since been fixed.)
 function _iban_nationalchecksum_implementation_rs($iban,$mode) {
- $bank = iban_get_bank_part($iban);
- if($bank == '908') {
-  return '';
- }
  return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
 }
 
