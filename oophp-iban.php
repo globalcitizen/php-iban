@@ -115,6 +115,7 @@ Class IBANCountry {
 
  # constructor with code
  function __construct($code = '') {
+  require_once('php-iban.php'); # load the procedural codebase
   $this->code = $code;
  }
 

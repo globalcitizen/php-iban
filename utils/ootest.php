@@ -19,6 +19,14 @@ require_once(dirname(dirname(__FILE__)) . '/oophp-iban.php');
 # init
 $errors=0;
 
+# Use the IBANCountry class before any IBAN object is created
+$myCountry = new PHP_IBAN\IBANCountry('DE');
+if($myCountry->Name() != 'Germany') {
+ print "ERROR: IBANCountry does not work before an IBAN object is created.\n";
+ $errors++;
+}
+print "Hooray! - IBANCountry works on its own.\n\n";
+
 # Try to validate an invalid IBAN
 $iban = "(@#(*@*ZV-This is NOT an IBAN!";
 $myIban = new PHP_IBAN\IBAN($iban);
