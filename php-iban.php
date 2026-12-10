@@ -45,13 +45,17 @@ function verify_iban($iban,$machine_format_only=false) {
 # remove IBAN from the start, if present, and remove
 # non basic roman letter / digit characters
 function iban_to_machine_format($iban) {
- # Uppercase and trim spaces from left
- $iban = ltrim(strtoupper($iban));
+ # Fast path: the IBAN is already in machine format (only A-Z and 0-9, no 'IBAN' prefix).
+ # This is the common case, because the internal functions normalize their input again.
+ if(strncmp($iban,'IBAN',4)!==0 && strncmp($iban,'IIBAN',5)!==0 && strspn($iban,'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')===strlen($iban)) {
+  return $iban;
+ }
+ # Trim spaces from left and uppercase
+ $iban = strtoupper(ltrim($iban));
  # Remove IIBAN or IBAN from start of string, if present
  $iban = preg_replace('/^I?IBAN/','',$iban);
  # Remove all non basic roman letter / digit characters
- $iban = preg_replace('/[^a-zA-Z0-9]/','',$iban);
- return $iban;
+ return preg_replace('/[^A-Z0-9]/','',$iban);
 }
 
 # Convert an IBAN to human format. To do this, we
@@ -154,18 +158,22 @@ function iban_set_checksum($iban) {
 # Character substitution required for IBAN MOD97-10 checksum validation/generation
 #  $s  Input string (IBAN)
 function iban_checksum_string_replace($s) {
- $iban_replace_chars = range('A','Z');
- foreach (range(10,35) as $tempvalue) { $iban_replace_values[]=strval($tempvalue); }
- return str_replace($iban_replace_chars,$iban_replace_values,$s);
+ # A => 10, B => 11, ... Z => 35, built once; strtr() replaces all letters in a single pass
+ static $map = null;
+ if($map === null) {
+  $map = array_combine(range('A','Z'),array_map('strval',range(10,35)));
+ }
+ return strtr($s,$map);
 }
 
 # Same as below but actually returns resulting checksum
 function iban_mod97_10_checksum($numeric_representation) {
- $checksum = intval(substr($numeric_representation, 0, 1));
- for ($position = 1; $position < strlen($numeric_representation); $position++) {
-  $checksum *= 10;
-  $checksum += intval(substr($numeric_representation,$position,1));
-  $checksum %= 97;
+ # 7 digits at a time: the remainder (at most 2 digits) followed by 7 digits stays
+ # below 2^31, so this also works with 32-bit integers
+ $checksum = 0;
+ $length = strlen($numeric_representation);
+ for($position = 0; $position < $length; $position += 7) {
+  $checksum = intval($checksum . substr($numeric_representation,$position,7)) % 97;
  }
  return $checksum;
 }
@@ -176,28 +184,8 @@ function iban_mod97_10($numeric_representation) {
  # prefer php5 gmp extension if available
  if(!($__disable_iiban_gmp_extension) && function_exists('gmp_intval') && $numeric_representation!='') { return gmp_intval(gmp_mod(gmp_init($numeric_representation, 10),'97')) === 1; }
 
-/*
- # old manual processing (~16x slower)
- $checksum = intval(substr($numeric_representation, 0, 1));
- for ($position = 1; $position < strlen($numeric_representation); $position++) {
-  $checksum *= 10;
-  $checksum += intval(substr($numeric_representation,$position,1));
-  $checksum %= 97;
- }
- return $checksum;
- */
-
- # new manual processing (~3x slower)
- $length = strlen($numeric_representation);
- $rest = "";
- $position = 0;
- while ($position < $length) {
-        $value = 9-strlen($rest);
-        $n = $rest . substr($numeric_representation,$position,$value);
-        $rest = $n % 97;
-        $position = $position + $value;
- }
- return ($rest === 1);
+ # manual processing
+ return (iban_mod97_10_checksum($numeric_representation) === 1);
 }
 
 # Get an array of all the parts from an IBAN
@@ -519,58 +507,27 @@ global $_iban_registry;
 $_iban_registry = array();
 function _iban_load_registry() {
  global $_iban_registry;
+ # only try to read the file once: a missing registry.txt would otherwise be retried (with a warning) on every call
+ static $failed = false;
+ if($failed) { return; }
  # if the registry is not yet loaded, or has been corrupted, reload
  if(!is_array($_iban_registry) || count($_iban_registry)<1) {
-  $data = file_get_contents(dirname(__FILE__) . '/registry.txt');
+  $data = file_get_contents(__DIR__ . '/registry.txt');
+  if($data === false) {
+   $failed = true;
+   $_iban_registry = array();
+   return;
+  }
+  # the fields of registry.txt, in file order
+  $keys = array('country','country_name','domestic_example','bban_example','bban_format_swift','bban_format_regex','bban_length','iban_example','iban_format_swift','iban_format_regex','iban_length','bban_bankid_start_offset','bban_bankid_stop_offset','bban_branchid_start_offset','bban_branchid_stop_offset','registry_edition','country_sepa','country_swift_official','bban_checksum_start_offset','bban_checksum_stop_offset','country_iana','country_iso3166','parent_registrar','currency_iso4217','central_bank_url','central_bank_name','membership');
   $lines = explode("\n",$data);
   array_shift($lines); # drop leading description line
   # loop through lines
   foreach($lines as $line) {
-   if($line!='') {
-    # avoid spewing tonnes of PHP warnings under bad PHP configs - see issue #69
-    if(function_exists('ini_set')) {
-     # split to fields
-     $old_display_errors_value = ini_get('display_errors');
-     ini_set('display_errors',false);
-     $old_error_reporting_value = ini_get('error_reporting');
-     ini_set('error_reporting',false);
-    }
-    list($country,$country_name,$domestic_example,$bban_example,$bban_format_swift,$bban_format_regex,$bban_length,$iban_example,$iban_format_swift,$iban_format_regex,$iban_length,$bban_bankid_start_offset,$bban_bankid_stop_offset,$bban_branchid_start_offset,$bban_branchid_stop_offset,$registry_edition,$country_sepa,$country_swift_official,$bban_checksum_start_offset,$bban_checksum_stop_offset,$country_iana,$country_iso3166,$parent_registrar,$currency_iso4217,$central_bank_url,$central_bank_name,$membership) = explode('|',$line);
-    # avoid spewing tonnes of PHP warnings under bad PHP configs - see issue #69
-    if(function_exists('ini_set')) {
-     ini_set('display_errors',$old_display_errors_value);
-     ini_set('error_reporting',$old_error_reporting_value);
-    }
-    # assign to registry
-    $_iban_registry[$country] = array(
-                                'country'			=>	$country,
- 				'country_name'			=>	$country_name,
-				'country_sepa'			=>	$country_sepa,
- 				'domestic_example'		=>	$domestic_example,
-				'bban_example'			=>	$bban_example,
-				'bban_format_swift'		=>	$bban_format_swift,
-				'bban_format_regex'		=>	$bban_format_regex,
-				'bban_length'			=>	$bban_length,
-				'iban_example'			=>	$iban_example,
-				'iban_format_swift'		=>	$iban_format_swift,
-				'iban_format_regex'		=>	$iban_format_regex,
-				'iban_length'			=>	$iban_length,
-				'bban_bankid_start_offset'	=>	$bban_bankid_start_offset,
-				'bban_bankid_stop_offset'	=>	$bban_bankid_stop_offset,
-				'bban_branchid_start_offset'	=>	$bban_branchid_start_offset,
-				'bban_branchid_stop_offset'	=>	$bban_branchid_stop_offset,
-				'registry_edition'		=>	$registry_edition,
-                'country_swift_official'        =>      $country_swift_official,
-				'bban_checksum_start_offset'	=>	$bban_checksum_start_offset,
-				'bban_checksum_stop_offset'	=>	$bban_checksum_stop_offset,
-				'country_iana'			=>	$country_iana,
-				'country_iso3166'		=>	$country_iso3166,
-				'parent_registrar'		=>	$parent_registrar,
-				'currency_iso4217'		=>	$currency_iso4217,
-				'central_bank_url'		=>	$central_bank_url,
-				'central_bank_name'		=>	$central_bank_name,
-                'membership'            =>  $membership
-                               );
+   $fields = explode('|',$line);
+   # skip empty or malformed lines (this also avoids the PHP warnings of issue #69)
+   if(count($fields) === 27) {
+    $_iban_registry[$fields[0]] = array_combine($keys,$fields);
    }
   }
  }
@@ -585,16 +542,16 @@ function _iban_get_info($iban,$code) {
 # Get information from the IBAN registry by country / code combination
 function _iban_country_get_info($country,$code) {
  if(is_null($country) || is_null($code)) { return false; }
- _iban_load_registry();
  global $_iban_registry;
- $country = strtoupper($country);
- $code = strtolower($code);
- if(array_key_exists($country,$_iban_registry)) {
-  if(array_key_exists($code,$_iban_registry[$country])) {
-   return $_iban_registry[$country][$code];
-  }
+ if(empty($_iban_registry)) { _iban_load_registry(); }
+ # Internal calls already pass an upper case country and a lower case code,
+ # so only convert the case when the direct lookup fails (isset is safe: values are never null)
+ if(!isset($_iban_registry[$country][$code])) {
+  $country = strtoupper($country);
+  $code = strtolower($code);
+  if(!isset($_iban_registry[$country][$code])) { return false; }
  }
- return false;
+ return $_iban_registry[$country][$code];
 }
 
 # Load common mistranscriptions from disk.
