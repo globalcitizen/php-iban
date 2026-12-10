@@ -606,6 +606,8 @@ function _iban_load_mistranscriptions() {
  $file = dirname(__FILE__) . '/mistranscriptions.txt';
  if(!file_exists($file) || !is_readable($file)) { return false; }
  $data = file_get_contents($file);
+ # join continuation lines (lines starting with '/') to the line before them
+ $data = preg_replace('/\r?\n *\//',' /',$data);
  $lines = explode("\n",$data);
  foreach($lines as $line) {
   # match lines with ' c-<x> = <something>' where x is a word-like character
