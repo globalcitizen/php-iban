@@ -199,40 +199,24 @@ function iban_get_parts($iban) {
 
 # Get the Bank ID (institution code) from an IBAN
 function iban_get_bank_part($iban) {
- $iban = iban_to_machine_format($iban);
- $country = iban_get_country_part($iban);
- $start = iban_country_get_bankid_start_offset($country);
- $stop = iban_country_get_bankid_stop_offset($country);
- if($start!=''&&$stop!='') {
-  $bban = iban_get_bban_part($iban);
-  return substr($bban,$start,($stop-$start+1));
- }
- return '';
+ return _iban_get_bban_part_by_offsets($iban,'bankid');
 }
 
 # Get the Branch ID (sort code) from an IBAN
 function iban_get_branch_part($iban) {
- $iban = iban_to_machine_format($iban);
- $country = iban_get_country_part($iban);
- $start = iban_country_get_branchid_start_offset($country);
- $stop = iban_country_get_branchid_stop_offset($country);
- if($start!=''&&$stop!='') {
-  $bban = iban_get_bban_part($iban);
-  return substr($bban,$start,($stop-$start+1));
- }
- return '';
+ return _iban_get_bban_part_by_offsets($iban,'branchid');
 }
 
 # Get the (branch-local) account ID from an IBAN
 function iban_get_account_part($iban) {
  $iban = iban_to_machine_format($iban);
- $country = iban_get_country_part($iban);
+ $country = substr($iban,0,2);
  $start = iban_country_get_branchid_stop_offset($country);
- if($start=='') {
+ if((string)$start === '') {
   $start = iban_country_get_bankid_stop_offset($country);
  }
- if($start!='') {
-  $bban = iban_get_bban_part($iban);
+ if((string)$start !== '') {
+  $bban = substr($iban,4);
   return substr($bban,$start+1);
  }
  return '';
@@ -240,14 +224,28 @@ function iban_get_account_part($iban) {
 
 # Get the national checksum part from an IBAN
 function iban_get_nationalchecksum_part($iban) {
+ return _iban_get_bban_part_by_offsets($iban,'checksum');
+}
+
+# Get a part of the BBAN of an IBAN by its offsets in the registry
+#  $part  'bankid', 'branchid' or 'checksum'
+#  (Returns '' when the country does not have this part)
+function _iban_get_bban_part_by_offsets($iban,$part) {
  $iban = iban_to_machine_format($iban);
- $country = iban_get_country_part($iban);
- $start = iban_country_get_nationalchecksum_start_offset($country);
- if($start == '') { return ''; }
- $stop = iban_country_get_nationalchecksum_stop_offset($country);
- if($stop == '') { return ''; }
- $bban = iban_get_bban_part($iban);
- return substr($bban,$start,($stop-$start+1));
+ $offsets = _iban_country_get_bban_part_offsets(substr($iban,0,2),$part);
+ if($offsets === false) { return ''; }
+ $bban = substr($iban,4);
+ return substr($bban,$offsets[0],$offsets[1]-$offsets[0]+1);
+}
+
+# Get the start and stop offset of a BBAN part of an IBAN country
+#  $part  'bankid', 'branchid' or 'checksum'
+#  (Returns false when the country does not have this part)
+function _iban_country_get_bban_part_offsets($country,$part) {
+ $start = _iban_country_get_info($country,'bban_'.$part.'_start_offset');
+ $stop = _iban_country_get_info($country,'bban_'.$part.'_stop_offset');
+ if((string)$start === '' || (string)$stop === '') { return false; }
+ return array($start,$stop);
 }
 
 # Get the name of an IBAN country
@@ -632,20 +630,11 @@ function iban_set_nationalchecksum($iban) {
 
 # Internal function to overwrite the national checksum portion of an IBAN
 function _iban_nationalchecksum_set($iban,$nationalchecksum) {
- $country = iban_get_country_part($iban);
- $start = iban_country_get_nationalchecksum_start_offset($country);
- if($start == '') { return ''; }
- $stop = iban_country_get_nationalchecksum_stop_offset($country);
- if($stop == '') { return ''; }
- # determine the BBAN
- $bban = iban_get_bban_part($iban);
- # alter the BBAN
- $firstbit = substr($bban,0,$start);  # 'string before the checksum'
- $lastbit = substr($bban,$stop+1);    # 'string after the checksum'
- $fixed_bban = $firstbit . $nationalchecksum . $lastbit;
- # reconstruct the fixed IBAN
- $fixed_iban = $country . iban_get_checksum_part($iban) . $fixed_bban;
- return $fixed_iban;
+ $iban = iban_to_machine_format($iban);
+ $offsets = _iban_country_get_bban_part_offsets(substr($iban,0,2),'checksum');
+ if($offsets === false) { return ''; }
+ # replace the national checksum part of the BBAN (which starts after the country code and the IBAN checksum)
+ return substr_replace($iban,$nationalchecksum,4+$offsets[0],$offsets[1]-$offsets[0]+1);
 }
 
 # Currently unused but may be useful for Norway. 
