@@ -17,28 +17,12 @@ function verify_iban($iban,$machine_format_only=false) {
  # Get country of IBAN
  $country = iban_get_country_part($iban);
 
- # Test length of IBAN
- if(strlen($iban)!=iban_country_get_iban_length($country)) { return false; }
+ # Test length of IBAN (an unknown country has no length)
+ $length = iban_country_get_iban_length($country);
+ if($length === false || strlen($iban) !== (int)$length) { return false; }
 
- # Get checksum of IBAN
- $checksum = iban_get_checksum_part($iban);
-
- # Get country-specific IBAN format regex
- $regex = '/'.iban_country_get_iban_format_regex($country).'/';
-
- # Check regex
- if(preg_match($regex,$iban)) {
-  # Regex passed, check checksum
-  if(!iban_verify_checksum($iban)) { 
-   return false;
-  }
- }
- else {
-  return false;
- }
-
- # Otherwise it 'could' exist
- return true;
+ # Check the country-specific IBAN format regex, then the checksum
+ return (preg_match('/'.iban_country_get_iban_format_regex($country).'/',$iban) === 1 && iban_verify_checksum($iban));
 }
 
 # Convert an IBAN to machine format.  To do this, we
@@ -84,12 +68,8 @@ function iban_to_human_format($iban) {
 # unambiguous relative identification.
 function iban_to_obfuscated_format($iban) {
  $iban = iban_to_machine_format($iban);
- $tr = substr($iban,0,2);
- for($i=2;$i<strlen($iban)-4;$i++) {
-  $tr .= '*';
- }
- $tr .= substr($iban,strlen($iban)-4);
- return iban_to_human_format($tr);
+ # keep the country code and the last four characters
+ return iban_to_human_format(substr($iban,0,2) . str_repeat('*',max(0,strlen($iban)-6)) . substr($iban,-4));
 }
 
 # Get the country part from an IBAN
@@ -215,40 +195,24 @@ function iban_get_parts($iban) {
 
 # Get the Bank ID (institution code) from an IBAN
 function iban_get_bank_part($iban) {
- $iban = iban_to_machine_format($iban);
- $country = iban_get_country_part($iban);
- $start = iban_country_get_bankid_start_offset($country);
- $stop = iban_country_get_bankid_stop_offset($country);
- if($start!=''&&$stop!='') {
-  $bban = iban_get_bban_part($iban);
-  return substr($bban,$start,($stop-$start+1));
- }
- return '';
+ return _iban_get_bban_part_by_offsets($iban,'bankid');
 }
 
 # Get the Branch ID (sort code) from an IBAN
 function iban_get_branch_part($iban) {
- $iban = iban_to_machine_format($iban);
- $country = iban_get_country_part($iban);
- $start = iban_country_get_branchid_start_offset($country);
- $stop = iban_country_get_branchid_stop_offset($country);
- if($start!=''&&$stop!='') {
-  $bban = iban_get_bban_part($iban);
-  return substr($bban,$start,($stop-$start+1));
- }
- return '';
+ return _iban_get_bban_part_by_offsets($iban,'branchid');
 }
 
 # Get the (branch-local) account ID from an IBAN
 function iban_get_account_part($iban) {
  $iban = iban_to_machine_format($iban);
- $country = iban_get_country_part($iban);
+ $country = substr($iban,0,2);
  $start = iban_country_get_branchid_stop_offset($country);
- if($start=='') {
+ if((string)$start === '') {
   $start = iban_country_get_bankid_stop_offset($country);
  }
- if($start!='') {
-  $bban = iban_get_bban_part($iban);
+ if((string)$start !== '') {
+  $bban = substr($iban,4);
   return substr($bban,$start+1);
  }
  return '';
@@ -256,14 +220,28 @@ function iban_get_account_part($iban) {
 
 # Get the national checksum part from an IBAN
 function iban_get_nationalchecksum_part($iban) {
+ return _iban_get_bban_part_by_offsets($iban,'checksum');
+}
+
+# Get a part of the BBAN of an IBAN by its offsets in the registry
+#  $part  'bankid', 'branchid' or 'checksum'
+#  (Returns '' when the country does not have this part)
+function _iban_get_bban_part_by_offsets($iban,$part) {
  $iban = iban_to_machine_format($iban);
- $country = iban_get_country_part($iban);
- $start = iban_country_get_nationalchecksum_start_offset($country);
- if($start == '') { return ''; }
- $stop = iban_country_get_nationalchecksum_stop_offset($country);
- if($stop == '') { return ''; }
- $bban = iban_get_bban_part($iban);
- return substr($bban,$start,($stop-$start+1));
+ $offsets = _iban_country_get_bban_part_offsets(substr($iban,0,2),$part);
+ if($offsets === false) { return ''; }
+ $bban = substr($iban,4);
+ return substr($bban,$offsets[0],$offsets[1]-$offsets[0]+1);
+}
+
+# Get the start and stop offset of a BBAN part of an IBAN country
+#  $part  'bankid', 'branchid' or 'checksum'
+#  (Returns false when the country does not have this part)
+function _iban_country_get_bban_part_offsets($country,$part) {
+ $start = _iban_country_get_info($country,'bban_'.$part.'_start_offset');
+ $stop = _iban_country_get_info($country,'bban_'.$part.'_stop_offset');
+ if((string)$start === '' || (string)$stop === '') { return false; }
+ return array($start,$stop);
 }
 
 # Get the name of an IBAN country
@@ -416,14 +394,7 @@ function iban_country_get_membership($iban_country) {
 # Get the membership of an IBAN country
 # (Note: Possible Values eu_member, efta_member, other_member, non_member)
 function iban_country_get_is_eu_member($iban_country) {
- $membership = _iban_country_get_info($iban_country,'membership');
- if ($membership === 'eu_member') {
-  $result = true;
- } else {
-  $result = false;
- }
-
- return $result;
+ return (iban_country_get_membership($iban_country) === 'eu_member');
 }
 
 # Given an incorrect IBAN, return an array of zero or more checksum-valid
@@ -459,7 +430,7 @@ function iban_mistranscription_suggestions($incorrect_iban) {
  $numbers = array('0','1','2','3','4','5','6','7','8','9');
  for($i=0;$i<$length;$i++) {
   # get the character at this position
-  $character = substr($incorrect_iban,$i,1);
+  $character = $incorrect_iban[$i];
   # for each known transcription error resulting in this character
   foreach($_iban_mistranscriptions[$character] as $possible_origin) {
    # if we're:
@@ -468,15 +439,13 @@ function iban_mistranscription_suggestions($incorrect_iban) {
    #  - in the 3rd or 4th characters (checksum) and the possible
    #    replacement is a number
    #  - later in the string
-   if(($i<2 && !in_array($possible_origin,$numbers)) ||
-      ($i>=2 && $i<=3 && in_array($possible_origin,$numbers)) ||
-      $i>3) {
+   if($i>3 || ($i<2 && !in_array($possible_origin,$numbers,true)) || ($i>=2 && in_array($possible_origin,$numbers,true))) {
     # construct a possible IBAN using this possible origin for the
     # mistranscribed character, replaced at this position only
     $possible_iban = substr($incorrect_iban,0,$i) . $possible_origin .  substr($incorrect_iban,$i+1);
-    # if the checksum passes, return it as a possibility
-    if(verify_iban($possible_iban)) {
-     array_push($suggestions,$possible_iban);
+    # if the checksum passes, return it as a possibility (the IBAN is already in machine format)
+    if(verify_iban($possible_iban,true)) {
+     $suggestions[] = $possible_iban;
     }
    }
   }
@@ -485,15 +454,7 @@ function iban_mistranscription_suggestions($incorrect_iban) {
  # now we check for the type of mistransposition case where all of
  # the characters of a certain type within a string were mistransposed.
  #  - first generate a character frequency table
- $char_freqs = array();
- for($i=0;$i<strlen($incorrect_iban);$i++) {
-  if(!isset($char_freqs[substr($incorrect_iban,$i,1)])) {
-   $char_freqs[substr($incorrect_iban,$i,1)] = 1;
-  }
-  else {
-   $char_freqs[substr($incorrect_iban,$i,1)]++;
-  }
- }
+ $char_freqs = array_count_values(str_split($incorrect_iban));
  #  - now, for each of the characters in the string...
  foreach($char_freqs as $char=>$freq) {
   # if the character occurs more than once
@@ -501,8 +462,8 @@ function iban_mistranscription_suggestions($incorrect_iban) {
    # check the 'all occurrences of <char> were mistranscribed' case
    foreach($_iban_mistranscriptions[$char] as $possible_origin) {
     $possible_iban = str_replace($char,$possible_origin,$incorrect_iban);
-    if(verify_iban($possible_iban)) {
-     array_push($suggestions,$possible_iban);
+    if(verify_iban($possible_iban,true)) {
+     $suggestions[] = $possible_iban;
     }
    }
   }
@@ -648,20 +609,11 @@ function iban_set_nationalchecksum($iban) {
 
 # Internal function to overwrite the national checksum portion of an IBAN
 function _iban_nationalchecksum_set($iban,$nationalchecksum) {
- $country = iban_get_country_part($iban);
- $start = iban_country_get_nationalchecksum_start_offset($country);
- if($start == '') { return ''; }
- $stop = iban_country_get_nationalchecksum_stop_offset($country);
- if($stop == '') { return ''; }
- # determine the BBAN
- $bban = iban_get_bban_part($iban);
- # alter the BBAN
- $firstbit = substr($bban,0,$start);  # 'string before the checksum'
- $lastbit = substr($bban,$stop+1);    # 'string after the checksum'
- $fixed_bban = $firstbit . $nationalchecksum . $lastbit;
- # reconstruct the fixed IBAN
- $fixed_iban = $country . iban_get_checksum_part($iban) . $fixed_bban;
- return $fixed_iban;
+ $iban = iban_to_machine_format($iban);
+ $offsets = _iban_country_get_bban_part_offsets(substr($iban,0,2),'checksum');
+ if($offsets === false) { return ''; }
+ # replace the national checksum part of the BBAN (which starts after the country code and the IBAN checksum)
+ return substr_replace($iban,$nationalchecksum,4+$offsets[0],$offsets[1]-$offsets[0]+1);
 }
 
 # Currently unused but may be useful for Norway. 
