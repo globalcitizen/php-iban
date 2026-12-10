@@ -68,12 +68,8 @@ function iban_to_human_format($iban) {
 # unambiguous relative identification.
 function iban_to_obfuscated_format($iban) {
  $iban = iban_to_machine_format($iban);
- $tr = substr($iban,0,2);
- for($i=2;$i<strlen($iban)-4;$i++) {
-  $tr .= '*';
- }
- $tr .= substr($iban,strlen($iban)-4);
- return iban_to_human_format($tr);
+ # keep the country code and the last four characters
+ return iban_to_human_format(substr($iban,0,2) . str_repeat('*',max(0,strlen($iban)-6)) . substr($iban,-4));
 }
 
 # Get the country part from an IBAN
@@ -398,14 +394,7 @@ function iban_country_get_membership($iban_country) {
 # Get the membership of an IBAN country
 # (Note: Possible Values eu_member, efta_member, other_member, non_member)
 function iban_country_get_is_eu_member($iban_country) {
- $membership = _iban_country_get_info($iban_country,'membership');
- if ($membership === 'eu_member') {
-  $result = true;
- } else {
-  $result = false;
- }
-
- return $result;
+ return (iban_country_get_membership($iban_country) === 'eu_member');
 }
 
 # Given an incorrect IBAN, return an array of zero or more checksum-valid
