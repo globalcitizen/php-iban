@@ -925,7 +925,6 @@ function _iban_nationalchecksum_implementation_tg($iban,$mode) {
 #  that would need check digit 10 are not issued, so they are invalid.
 #  (Source: Bits AS, Norwegian standard for bank account numbers)
 function _iban_nationalchecksum_implementation_no($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  # first, extract the BBAN
  $bban = iban_get_bban_part($iban);
  # existing checksum
@@ -939,16 +938,15 @@ function _iban_nationalchecksum_implementation_no($iban,$mode) {
  }
  $expected_nationalchecksum = (11 - ($total % 11)) % 11;
  # a check digit of 10 does not exist: such account numbers are invalid
- if($expected_nationalchecksum == 10) { $expected_nationalchecksum = ''; }
- $expected_nationalchecksum = (string)$expected_nationalchecksum;
- if($mode == 'find') {
+ $expected_nationalchecksum = ($expected_nationalchecksum === 10) ? '' : (string)$expected_nationalchecksum;
+ if($mode === 'find') {
   return $expected_nationalchecksum;
  }
- elseif($mode == 'set') {
+ elseif($mode === 'set') {
   if($expected_nationalchecksum === '') { return ''; }
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode == 'verify') {
+ elseif($mode === 'verify') {
   if($expected_nationalchecksum === '') { return false; }
   return ($nationalchecksum === $expected_nationalchecksum);
  }
