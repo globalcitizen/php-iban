@@ -803,27 +803,10 @@ function _iban_nationalchecksum_implementation_es($iban,$mode) {
 # Helper function for the France (FR) BBAN national checksum implementation
 #  (Credit: @gaetan-be)
 function _iban_nationalchecksum_implementation_fr_letters2numbers_helper($bban) {
- $allNumbers = "";
- $conversion = array(
-                     "A" => 1, "B" => 2, "C" => 3, "D" => 4, "E" => 5, "F" => 6, "G" => 7, "H" => 8, "I" => 9, 
-                     "J" => 1, "K" => 2, "L" => 3, "M" => 4, "N" => 5, "O" => 6, "P" => 7, "Q" => 8, "R" => 9, 
-                     "S" => 2, "T" => 3, "U" => 4, "V" => 5, "W" => 6, "X" => 7, "Y" => 8, "Z" => 9
-                    );
- for ($i=0; $i < strlen($bban); $i++) {
-  if(is_numeric($bban[$i])) {
-   $allNumbers .= $bban[$i];
-  }
-  else {
-   $letter = strtoupper($bban[$i]);
-   if(array_key_exists($letter, $conversion)) {
-    $allNumbers .= $conversion[$letter];
-   }
-   else {
-    return null;
-   }
-  }
- }
- return $allNumbers;
+ # only digits and letters can be converted
+ if(!preg_match('/^[0-9A-Za-z]*$/',$bban)) { return null; }
+ # A-I => 1-9, J-R => 1-9, S-Z => 2-9
+ return strtr(strtoupper($bban),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','12345678912345678923456789');
 }
 
 # NOTE: Worryingly at least one domestic number found within CF online is
