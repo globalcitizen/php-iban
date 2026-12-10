@@ -389,7 +389,7 @@ function iban_country_get_currency_iso4217($iban_country) {
 #        sometimes multiple countries share one central bank)
 function iban_country_get_central_bank_url($iban_country) {
  $result = _iban_country_get_info($iban_country,'central_bank_url');
- if($result!='') { $result = 'http://' . $result . '/'; }
+ if((string)$result !== '') { $result = 'http://' . $result . '/'; }
  return $result;
 }
 
@@ -601,7 +601,7 @@ function _iban_country_get_info($country,$code) {
 function _iban_load_mistranscriptions() {
  global $_iban_mistranscriptions;
  # do not reload if already present
- if(is_array($_iban_mistranscriptions) && count($_iban_mistranscriptions) == 36) { return true; }
+ if(is_array($_iban_mistranscriptions) && count($_iban_mistranscriptions) === 36) { return true; }
  $_iban_mistranscriptions = array();
  $file = dirname(__FILE__) . '/mistranscriptions.txt';
  if(!file_exists($file) || !is_readable($file)) { return false; }
@@ -640,7 +640,7 @@ function iban_verify_nationalchecksum($iban) {
 #  (NOTE: only works for some countries)
 function iban_set_nationalchecksum($iban) {
  $result = _iban_nationalchecksum_implementation($iban,'set');
- if($result != '' ) {
+ if($result !== '') {
   $result = iban_set_checksum($result); # recalculate IBAN-level checksum
  }
  return $result;
@@ -675,7 +675,7 @@ function _iso7064_mod112_catita($input) {
  }
  $p %= 11;
  $result = (12 - $p) % 11;
- if($result == 10) { $result = 'X'; }
+ if($result === 10) { $result = 'X'; }
  return $result;
 }
 
@@ -717,45 +717,43 @@ function _iso7064_mod97_10($str) {
 # Implement the national checksum for a Belgium (BE) IBAN
 #  (Credit: @gaetan-be, fixed by @Olympic1)
 function _iban_nationalchecksum_implementation_be($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  $nationalchecksum = iban_get_nationalchecksum_part($iban);
  $bban = iban_get_bban_part($iban);
  $bban_less_checksum = substr($bban, 0, -strlen($nationalchecksum));
  $expected_nationalchecksum = iban_mod97_10_checksum($bban_less_checksum);
  # a remainder of 0 is written as 97
- if($expected_nationalchecksum == 0) { $expected_nationalchecksum = 97; }
+ if($expected_nationalchecksum === 0) { $expected_nationalchecksum = 97; }
  # always two digits, keeping any leading zero
  $expected_nationalchecksum = str_pad($expected_nationalchecksum,2,'0',STR_PAD_LEFT);
- if($mode=='find') {
+ if($mode==='find') {
   return $expected_nationalchecksum;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode=='verify') {
-  return ($nationalchecksum == $expected_nationalchecksum);
+ elseif($mode==='verify') {
+  return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
 
 # MOD11 helper function for the Spanish (ES) IBAN national checksum implementation
 #  (Credit: @dem3trio, code lifted from Spanish Wikipedia at https://es.wikipedia.org/wiki/C%C3%B3digo_cuenta_cliente)
 function _iban_nationalchecksum_implementation_es_mod11_helper($numero) {
- if(strlen($numero)!=10) return "?";
+ if(strlen($numero)!==10) return "?";
  $cifras = Array(1,2,4,8,5,10,9,7,3,6);
  $chequeo=0;
  for($i=0; $i<10; $i++) {
   $chequeo += substr($numero,$i,1) * $cifras[$i];
  }
  $chequeo = 11 - ($chequeo % 11);
- if ($chequeo == 11) $chequeo = 0;
- if ($chequeo == 10) $chequeo = 1;
+ if ($chequeo === 11) $chequeo = 0;
+ if ($chequeo === 10) $chequeo = 1;
  return $chequeo;
 }
 
 # Implement the national checksum for a Spanish (ES) IBAN
 #  (Credit: @dem3trio, adapted from code on Spanish Wikipedia at https://es.wikipedia.org/wiki/C%C3%B3digo_cuenta_cliente)
 function _iban_nationalchecksum_implementation_es($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  # extract appropriate substrings
  $bankprefix = iban_get_bank_part($iban) . iban_get_branch_part($iban);
  $nationalchecksum = iban_get_nationalchecksum_part($iban);
@@ -765,14 +763,14 @@ function _iban_nationalchecksum_implementation_es($iban,$mode) {
  $expected_nationalchecksum  = _iban_nationalchecksum_implementation_es_mod11_helper("00".$bankprefix);
  # then we append the second digit, which is MOD11 of the account
  $expected_nationalchecksum .= _iban_nationalchecksum_implementation_es_mod11_helper($account_less_checksum);
- if($mode=='find') {
+ if($mode==='find') {
   return $expected_nationalchecksum;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode=='verify') {
-  return ($nationalchecksum == $expected_nationalchecksum);
+ elseif($mode==='verify') {
+  return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
 
@@ -860,7 +858,6 @@ function _iban_nationalchecksum_implementation_mc($iban,$mode) {
 #  (Credit: @gaetan-be, http://www.credit-card.be/BankAccount/ValidationRules.htm#FR_Validation and 
 #           https://docs.oracle.com/cd/E18727_01/doc.121/e13483/T359831T498954.htm)
 function _iban_nationalchecksum_implementation_fr($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  # first, extract the BBAN
  $bban = iban_get_bban_part($iban);
  # convert to numeric form
@@ -873,13 +870,13 @@ function _iban_nationalchecksum_implementation_fr($iban,$mode) {
  $expected_nationalchecksum = 97 - iban_mod97_10_checksum(substr($bban_numeric_form,0,-2) . '00');
  if(strlen($expected_nationalchecksum) == 1) { $expected_nationalchecksum = '0' . $expected_nationalchecksum; }
  # return
- if($mode=='find') {
+ if($mode==='find') {
   return $expected_nationalchecksum;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode=='verify') {
+ elseif($mode==='verify') {
   return (iban_get_nationalchecksum_part($iban) == $expected_nationalchecksum);
  }
 }
@@ -982,7 +979,6 @@ function _iso7064_mod11_2($input) {
 
 # Implement the national checksum systems based on ISO7064 MOD11-2 Algorithm
 function _iban_nationalchecksum_implementation_iso7064_mod11_2($iban,$mode,$drop_at_front=0,$drop_at_end=1) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  # first, extract the BBAN
  $bban = iban_get_bban_part($iban);
  # get the current and computed checksum
@@ -992,20 +988,19 @@ function _iban_nationalchecksum_implementation_iso7064_mod11_2($iban,$mode,$drop
  # calculate expected checksum
  $expected_nationalchecksum = _iso7064_mod11_2($bban_less_checksum);
  # return
- if($mode=='find') {
+ if($mode==='find') {
   return $expected_nationalchecksum;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode=='verify') {
-  return (iban_get_nationalchecksum_part($iban) == $expected_nationalchecksum);
+ elseif($mode==='verify') {
+  return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
 
 # Implement the national checksum systems based on Damm Algorithm
 function _iban_nationalchecksum_implementation_damm($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  # first, extract the BBAN
  $bban = iban_get_bban_part($iban);
  # get the current and computed checksum
@@ -1013,22 +1008,21 @@ function _iban_nationalchecksum_implementation_damm($iban,$mode) {
  # drop trailing checksum characters
  $bban_less_checksum = substr($bban,0,strlen($bban)-strlen($nationalchecksum));
  # calculate expected checksum
- $expected_nationalchecksum = _damm($bban_less_checksum);
+ $expected_nationalchecksum = (string)_damm($bban_less_checksum);
  # return
- if($mode=='find') {
+ if($mode==='find') {
   return $expected_nationalchecksum;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode=='verify') {
-  return (iban_get_nationalchecksum_part($iban) == $expected_nationalchecksum);
+ elseif($mode==='verify') {
+  return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
 
 # Implement the national checksum systems based on Verhoeff Algorithm
 function _iban_nationalchecksum_implementation_verhoeff($iban,$mode,$strip_length_end,$strip_length_front=0) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  # first, extract the BBAN
  $bban = iban_get_bban_part($iban);
  # if necessary, drop this many leading characters
@@ -1037,16 +1031,16 @@ function _iban_nationalchecksum_implementation_verhoeff($iban,$mode,$strip_lengt
  $bban_less_checksum = substr($bban,0,strlen($bban)-$strip_length_end);
  # get the current and computed checksum
  $nationalchecksum = iban_get_nationalchecksum_part($iban);
- $expected_nationalchecksum = _verhoeff($bban_less_checksum);
+ $expected_nationalchecksum = (string)_verhoeff($bban_less_checksum);
  # return
- if($mode=='find') {
+ if($mode==='find') {
   return $expected_nationalchecksum;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode=='verify') {
-  return (iban_get_nationalchecksum_part($iban) == $expected_nationalchecksum);
+ elseif($mode==='verify') {
+  return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
 
@@ -1232,7 +1226,7 @@ function _luhn($string) {
 # Verhoeff checksum
 # (Credit: Adapted from Semyon Velichko's code at https://en.wikibooks.org/wiki/Algorithm_Implementation/Checksums/Verhoeff_Algorithm#PHP)
 function _verhoeff($input) {
- if($input == '' || preg_match('/[^0-9]/',$input)) { return ''; } # reject non-numeric input
+ if((string)$input === '' || preg_match('/\D/',$input)) { return ''; } # reject non-numeric input
  $d = array(
        array(0,1,2,3,4,5,6,7,8,9),
        array(1,2,3,4,0,6,7,8,9,5),
@@ -1266,7 +1260,7 @@ function _verhoeff($input) {
 # Damm checksum
 # (Credit: https://en.wikibooks.org/wiki/Algorithm_Implementation/Checksums/Damm_Algorithm#PHP)
 function _damm($input) {
- if($input=='' || preg_match('/[^0-9]/',$input)) { return ''; } # non-numeric input
+ if((string)$input === '' || preg_match('/\D/',$input)) { return ''; } # non-numeric input
  // from http://www.md-software.de/math/DAMM_Quasigruppen.txt
  $matrix = array(
                 array(0, 3, 1, 7, 5, 9, 8, 6, 4, 2),
