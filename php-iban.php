@@ -1365,19 +1365,18 @@ function _italian($input)
 #  (NOTE: We cannot collapse 'verify' mode and implement here via simple string comparison between 'find' mode output and the nationalchecksum part,
 #         because some countries have systems which do not map to this approach, for example the Netherlands has no checksum part yet an algorithm exists)
 function _iban_nationalchecksum_implementation($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } #  blank value on return to distinguish from correct execution
+ if($mode !== 'set' && $mode !== 'find' && $mode !== 'verify') { return ''; } #  blank value on return to distinguish from correct execution
  $iban = iban_to_machine_format($iban);
- $country = iban_get_country_part($iban);
- if(strlen($iban)!=iban_country_get_iban_length($country)) { return ''; }
+ $country = substr($iban,0,2);
+ # most countries have no national checksum implementation: check this first
+ $function_name = '_iban_nationalchecksum_implementation_' . strtolower($country);
+ if(!function_exists($function_name)) { return ''; }
+ if(strlen($iban) !== (int)iban_country_get_iban_length($country)) { return ''; }
  # the BBAN must match the country format, otherwise the national checksum functions get
  # unexpected characters (a TypeError on PHP 8, or a letter silently counted as a digit)
  $bban_format_regex = iban_country_get_bban_format_regex($country);
- if($bban_format_regex == '' || !preg_match('/'.$bban_format_regex.'/',iban_get_bban_part($iban))) { return ''; }
- $function_name = '_iban_nationalchecksum_implementation_' . strtolower($country);
- if(function_exists($function_name)) {
-  return $function_name($iban,$mode);
- }
- return '';
+ if((string)$bban_format_regex === '' || !preg_match('/'.$bban_format_regex.'/',substr($iban,4))) { return ''; }
+ return $function_name($iban,$mode);
 }
 
 ?>
