@@ -727,13 +727,13 @@ function _iban_nationalchecksum_implementation_al($iban,$mode) {
   $sum += $bban[$i] * $weights[$i];
  }
  $expected_nationalchecksum = (string)((10 - ($sum % 10)) % 10);
- if($mode=='find') {
+ if($mode==='find') {
   return $expected_nationalchecksum;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode=='verify') {
+ elseif($mode==='verify') {
   return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
@@ -840,13 +840,13 @@ function _iban_nationalchecksum_implementation_ee($iban,$mode) {
   $sum += $account[$i] * $weights[$i % 3];
  }
  $expected_nationalchecksum = (string)((10 - ($sum % 10)) % 10);
- if($mode=='find') {
+ if($mode==='find') {
   return $expected_nationalchecksum;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode=='verify') {
+ elseif($mode==='verify') {
   return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
@@ -893,15 +893,14 @@ function _iban_nationalchecksum_implementation_cr($iban,$mode) {
   $sum += $bban[$i+1] * $weights[$i];
  }
  $expected_nationalchecksum = $sum % 11;
- if($expected_nationalchecksum == 10) { $expected_nationalchecksum = 1; }
- $expected_nationalchecksum = (string)$expected_nationalchecksum;
- if($mode=='find') {
+ $expected_nationalchecksum = (string)(($expected_nationalchecksum === 10) ? 1 : $expected_nationalchecksum);
+ if($mode==='find') {
   return $expected_nationalchecksum;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode=='verify') {
+ elseif($mode==='verify') {
   return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
@@ -973,7 +972,7 @@ function _iban_nationalchecksum_implementation_ru($iban,$mode) {
  $nationalchecksum = iban_get_nationalchecksum_part($iban);
  # the control key is only defined for numeric account numbers
  if(!preg_match('/^\d{20}$/',$account)) { return ''; }
- $prefix = (substr($bik,6,3) == '000') ? '0' . substr($bik,4,2) : substr($bik,6,3);
+ $prefix = (substr($bik,6,3) === '000') ? '0' . substr($bik,4,2) : substr($bik,6,3);
  # calculate with a 0 in place of the control key
  $number = $prefix . substr($account,0,8) . '0' . substr($account,9);
  $weights = array(7,1,3);
@@ -982,13 +981,13 @@ function _iban_nationalchecksum_implementation_ru($iban,$mode) {
   $sum += ($number[$i] * $weights[$i % 3]) % 10;
  }
  $expected_nationalchecksum = (string)((($sum % 10) * 3) % 10);
- if($mode=='find') {
+ if($mode==='find') {
   return $expected_nationalchecksum;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode=='verify') {
+ elseif($mode==='verify') {
   return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
@@ -1193,15 +1192,15 @@ function _iban_nationalchecksum_implementation_hr($iban,$mode) {
  $bban = iban_get_bban_part($iban);
  $expected_bank_checkdigit = _iso7064_mod11_10(substr($bban,0,6));
  $expected_account_checkdigit = _iso7064_mod11_10(substr($bban,7,9));
- if($mode=='find') {
+ if($mode==='find') {
   return $expected_bank_checkdigit . ' and ' . $expected_account_checkdigit;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   $bban[6] = $expected_bank_checkdigit;
   $bban[16] = $expected_account_checkdigit;
-  return iban_get_country_part($iban) . iban_get_checksum_part($iban) . $bban;
+  return substr($iban,0,4) . $bban;
  }
- elseif($mode=='verify') {
+ elseif($mode==='verify') {
   return ($bban[6] === $expected_bank_checkdigit && $bban[16] === $expected_account_checkdigit);
  }
 }
@@ -1212,7 +1211,7 @@ function _iso7064_mod11_10($input) {
  $p = 10;
  for($i=0;$i<strlen($input);$i++) {
   $p = ($p + $input[$i]) % 10;
-  if($p == 0) { $p = 10; }
+  if($p === 0) { $p = 10; }
   $p = ($p * 2) % 11;
  }
  return (string)((11 - $p) % 10);
@@ -1234,15 +1233,15 @@ function _iban_nationalchecksum_implementation_hu($iban,$mode) {
  $bban = iban_get_bban_part($iban);
  $expected_bank_checkdigit = _iban_nationalchecksum_implementation_hu_helper(substr($bban,0,7));
  $expected_account_checkdigit = _iban_nationalchecksum_implementation_hu_helper(substr($bban,8,15));
- if($mode=='find') {
+ if($mode==='find') {
   return $expected_bank_checkdigit . ' and ' . $expected_account_checkdigit;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   $bban[7] = $expected_bank_checkdigit;
   $bban[23] = $expected_account_checkdigit;
-  return iban_get_country_part($iban) . iban_get_checksum_part($iban) . $bban;
+  return substr($iban,0,4) . $bban;
  }
- elseif($mode=='verify') {
+ elseif($mode==='verify') {
   return ($bban[7] === $expected_bank_checkdigit && $bban[23] === $expected_account_checkdigit);
  }
 }
@@ -1353,20 +1352,20 @@ function _iban_nationalchecksum_implementation_cz($iban,$mode) {
  $base = substr($bban,10,10);
  $expected_prefix_checkdigit = _iban_nationalchecksum_implementation_cz_helper(substr($prefix,0,5),array(10,5,8,4,2));
  $expected_base_checkdigit = _iban_nationalchecksum_implementation_cz_helper(substr($base,0,9),array(6,3,7,9,10,5,8,4,2));
- if($mode=='find') {
+ if($mode==='find') {
   return $expected_prefix_checkdigit . ' and ' . $expected_base_checkdigit;
  }
  # no valid check digit exists for this account number
  if($expected_prefix_checkdigit === '' || $expected_base_checkdigit === '') {
-  return ($mode=='set') ? '' : false;
+  return ($mode==='set') ? '' : false;
  }
- if($mode=='set') {
+ if($mode==='set') {
   $bban[9] = $expected_prefix_checkdigit;
   $bban[19] = $expected_base_checkdigit;
-  return iban_get_country_part($iban) . iban_get_checksum_part($iban) . $bban;
+  return substr($iban,0,4) . $bban;
  }
- elseif($mode=='verify') {
-  if(iban_get_country_part($iban) == 'CZ' && strlen(str_replace('0','',$base)) < 2) { return false; }
+ elseif($mode==='verify') {
+  if(substr($iban,0,2) === 'CZ' && strlen(str_replace('0','',$base)) < 2) { return false; }
   return (substr($prefix,-1) === $expected_prefix_checkdigit && substr($base,-1) === $expected_base_checkdigit);
  }
 }
@@ -1379,7 +1378,7 @@ function _iban_nationalchecksum_implementation_cz_helper($digits,$weights) {
   $sum += $digits[$i] * $weights[$i];
  }
  $checkdigit = (11 - ($sum % 11)) % 11;
- if($checkdigit == 10) { return ''; }
+ if($checkdigit === 10) { return ''; }
  return (string)$checkdigit;
 }
 
@@ -1440,13 +1439,13 @@ function _iban_nationalchecksum_implementation_pl($iban,$mode) {
   $sum += $bban[$i] * $weights[$i];
  }
  $expected_nationalchecksum = (string)((10 - ($sum % 10)) % 10);
- if($mode=='find') {
+ if($mode==='find') {
   return $expected_nationalchecksum;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode=='verify') {
+ elseif($mode==='verify') {
   return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
@@ -1528,13 +1527,13 @@ function _iban_nationalchecksum_implementation_fi($iban,$mode) {
  $nationalchecksum = iban_get_nationalchecksum_part($iban);
  # the check digit makes the Luhn sum of the whole BBAN a multiple of 10
  $expected_nationalchecksum = (string)((10 - _luhn(substr($bban,0,-1) . '0')) % 10);
- if($mode=='find') {
+ if($mode==='find') {
   return $expected_nationalchecksum;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode=='verify') {
+ elseif($mode==='verify') {
   return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
@@ -1578,16 +1577,16 @@ function _iban_nationalchecksum_implementation_is($iban,$mode) {
   $sum += $kennitala[$i] * $weights[$i];
  }
  $expected_nationalchecksum = (11 - ($sum % 11)) % 11;
- if($expected_nationalchecksum == 10) { $expected_nationalchecksum = ''; }
- $expected_nationalchecksum = (string)$expected_nationalchecksum;
- if($mode=='find') {
+ # a kennitala that would need check digit 10 does not exist
+ $expected_nationalchecksum = ($expected_nationalchecksum === 10) ? '' : (string)$expected_nationalchecksum;
+ if($mode==='find') {
   return $expected_nationalchecksum;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   if($expected_nationalchecksum === '') { return ''; }
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode=='verify') {
+ elseif($mode==='verify') {
   if($expected_nationalchecksum === '') { return false; }
   return ($nationalchecksum === $expected_nationalchecksum);
  }
