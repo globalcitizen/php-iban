@@ -50,13 +50,12 @@ function iban_to_machine_format($iban) {
  if(strncmp($iban,'IBAN',4)!==0 && strncmp($iban,'IIBAN',5)!==0 && strspn($iban,'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')===strlen($iban)) {
   return $iban;
  }
- # Uppercase and trim spaces from left
- $iban = ltrim(strtoupper($iban));
+ # Trim spaces from left and uppercase
+ $iban = strtoupper(ltrim($iban));
  # Remove IIBAN or IBAN from start of string, if present
  $iban = preg_replace('/^I?IBAN/','',$iban);
  # Remove all non basic roman letter / digit characters
- $iban = preg_replace('/[^a-zA-Z0-9]/','',$iban);
- return $iban;
+ return preg_replace('/[^A-Z0-9]/','',$iban);
 }
 
 # Convert an IBAN to human format. To do this, we
