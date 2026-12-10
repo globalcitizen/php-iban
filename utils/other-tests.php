@@ -34,6 +34,25 @@ foreach($test_data as $this_test) {
  $i++;
 }
 
+# === national checksum with a BBAN that does not match the country format ===
+#  (a letter in place of a digit: no TypeError and no false 'true', but '')
+$test_data = array(
+			'ES912100041845020005133Q',	# Spain: TypeError on PHP 8 before
+			'NO93860111179Q7',		# Norway: TypeError on PHP 8 before
+			'BE6853900754703Q',		# Belgium: returned true before
+			'NL91ABNA041716430Q',		# Netherlands: returned true before
+             );
+$i=0;
+foreach($test_data as $this_test) {
+ print " - national checksum BBAN format test #$i... ";
+ if(iban_verify_nationalchecksum($this_test) !== '' || iban_find_nationalchecksum($this_test) !== '' || iban_set_nationalchecksum($this_test) !== '') {
+  print "FAILED.\n";
+  exit(1);
+ }
+ print "OK.\n";
+ $i++;
+}
+
 # === swift_official field ===================================
 print " - SWIFT official check for 'AA'... ";
 if(iban_country_get_country_swift_official('AA')) {
@@ -237,6 +256,46 @@ foreach($test_data as $input) {
  else {
   print "OK.\n";
  }
+}
+
+# === IBAN check digits 00, 01 and 99 are invalid (ISO 13616: 02-98) =====
+$test_data = array(
+			      # input					# expected
+			array('AD9700040039000139439012',		true),		# correct check digits 97
+			array('AD0000040039000139439012',		false),		# 00 gives the same MOD97-10 result as 97
+			array('AZ98AZRT38050019440010268002',		true),		# correct check digits 98
+			array('AZ01AZRT38050019440010268002',		false),		# 01 gives the same MOD97-10 result as 98
+			array('AE020200000030124176201',		true),		# correct check digits 02
+			array('AE990200000030124176201',		false),		# 99 gives the same MOD97-10 result as 02
+             );
+$i=0;
+foreach($test_data as $this_test) {
+ print " - IBAN check digits test #$i... ";
+ if(verify_iban($this_test[0]) !== $this_test[1] || iban_verify_checksum($this_test[0]) !== $this_test[1]) {
+  print "FAILED.\n";
+  exit(1);
+ }
+ print "OK.\n";
+ $i++;
+}
+
+# === iban_find_nationalchecksum() always returns a string =====
+#  (the French RIB key was returned as an integer when it was 10 or higher)
+$test_data = array(
+			      # input					# expected
+			array('FR1420041010050500013M02606',		'06'),
+			array('FR7630006000011234567890189',		'89'),		# was int(89)
+			array('MC5811222000010123456789030',		'30'),		# was int(30)
+             );
+$i=0;
+foreach($test_data as $this_test) {
+ print " - national checksum find type test #$i... ";
+ if(iban_find_nationalchecksum($this_test[0]) !== $this_test[1]) {
+  print "FAILED.\n";
+  exit(1);
+ }
+ print "OK.\n";
+ $i++;
 }
 
 # Verify all of the example IBANs using the validate-list script

@@ -124,6 +124,11 @@ function iban_verify_checksum($iban) {
  if ($result != 1) {
   return false;
  }
+ # ISO 13616 check digits are 02 to 98. 00, 01 and 99 give the same MOD97-10 result
+ # as 97, 98 and 02, so they also pass the test above and have to be rejected explicitly.
+ if (in_array(substr($iban,2,2),array('00','01','99'),true)) {
+  return false;
+ }
  return true;
 }
 
@@ -683,13 +688,14 @@ function _iso7064_mod112_catita($input) {
 # ISO 7064:1983.MOD 11-2
 # by goseaside@sina.com
 function _iso7064_mod112_goseaside($vString) {
- $sigma = '';
+ $sigma = 0;
  $wi = array(1, 2, 4, 8, 5, 10, 9, 7, 3, 6);
  $hash_map = array('1', '0', 'X', '9', '8', '7', '6', '5', '4', '3', '2');
  $i_size = strlen($vString);
  $bModify = '?' == substr($vString, -1);
  $i_size1 = $bModify ? $i_size : $i_size + 1;
- for ($i = 1; $i <= $i_size; $i++) { 
+ for ($i = 1; $i <= $i_size; $i++) {
+  if($bModify && $i == $i_size) { break; } # the trailing ? is not a digit
   $i1 = $vString[$i - 1] * 1;
   $w1 = $wi[($i_size1 - $i) % 10];
   $sigma += ($i1 * $w1) % 11; 
@@ -871,7 +877,7 @@ function _iban_nationalchecksum_implementation_fr($iban,$mode) {
  #  The account number has 11 characters in France and 12 digits in UEMOA countries.
  #  With 11 characters this is the usual 97 - mod97( (89 x bank) + (15 x branch) + (3 x account) ).
  $expected_nationalchecksum = 97 - iban_mod97_10_checksum(substr($bban_numeric_form,0,-2) . '00');
- if(strlen($expected_nationalchecksum) == 1) { $expected_nationalchecksum = '0' . $expected_nationalchecksum; }
+ $expected_nationalchecksum = str_pad($expected_nationalchecksum, 2, '0', STR_PAD_LEFT);
  # return
  if($mode=='find') {
   return $expected_nationalchecksum;
@@ -1359,15 +1365,18 @@ function _italian($input)
 #  (NOTE: We cannot collapse 'verify' mode and implement here via simple string comparison between 'find' mode output and the nationalchecksum part,
 #         because some countries have systems which do not map to this approach, for example the Netherlands has no checksum part yet an algorithm exists)
 function _iban_nationalchecksum_implementation($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } #  blank value on return to distinguish from correct execution
+ if($mode !== 'set' && $mode !== 'find' && $mode !== 'verify') { return ''; } #  blank value on return to distinguish from correct execution
  $iban = iban_to_machine_format($iban);
- $country = iban_get_country_part($iban);
- if(strlen($iban)!=iban_country_get_iban_length($country)) { return ''; }
+ $country = substr($iban,0,2);
+ # most countries have no national checksum implementation: check this first
  $function_name = '_iban_nationalchecksum_implementation_' . strtolower($country);
- if(function_exists($function_name)) {
-  return $function_name($iban,$mode);
- }
- return '';
+ if(!function_exists($function_name)) { return ''; }
+ if(strlen($iban) !== (int)iban_country_get_iban_length($country)) { return ''; }
+ # the BBAN must match the country format, otherwise the national checksum functions get
+ # unexpected characters (a TypeError on PHP 8, or a letter silently counted as a digit)
+ $bban_format_regex = iban_country_get_bban_format_regex($country);
+ if((string)$bban_format_regex === '' || !preg_match('/'.$bban_format_regex.'/',substr($iban,4))) { return ''; }
+ return $function_name($iban,$mode);
 }
 
 ?>
