@@ -764,7 +764,7 @@ function _iban_nationalchecksum_implementation_dz($iban,$mode) {
  # branch code (5 digits) and account number (10 digits), without the bank code and the key
  $branch_and_account = substr($bban,3,15);
  $expected_nationalchecksum = 97 - iban_mod97_10_checksum($branch_and_account . '00');
- if(strlen($expected_nationalchecksum) == 1) { $expected_nationalchecksum = '0' . $expected_nationalchecksum; }
+ $expected_nationalchecksum = str_pad($expected_nationalchecksum, 2, '0', STR_PAD_LEFT);
  if($mode=='find') {
   return $expected_nationalchecksum;
  }

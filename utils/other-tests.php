@@ -225,6 +225,35 @@ foreach($test_data as $this_test) {
  print "OK.\n";
 }
 
+# === Algerian (DZ) national checksum ===========================
+# The RIB key is 97 - mod97(branch . account . '00'), as a two
+# digit string (also when it is 10 or higher).
+$test_data = array(	# input				# expected national checksum
+			array('DZ5802100001018000010105',	'05'),
+			array('DZ5802100104018000000493',	'93'),
+             );
+foreach($test_data as $this_test) {
+ list($input,$expected) = $this_test;
+ print " - Algerian national checksum for '$input'... ";
+ $found = iban_find_nationalchecksum($input);
+ if($found !== $expected) {
+  print "FAILED (find: expected '$expected', received '" . var_export($found,true) . "')\n";
+  exit(1);
+ }
+ if(iban_verify_nationalchecksum($input) !== true) {
+  print "FAILED (verify did not return true)\n";
+  exit(1);
+ }
+ # break the check, then set it again
+ $broken = substr($input,0,-2) . '11';
+ $fixed = iban_set_nationalchecksum($broken);
+ if($fixed !== $input) {
+  print "FAILED (set: expected '$input', received '$fixed')\n";
+  exit(1);
+ }
+ print "OK.\n";
+}
+
 # === registry countries ======================================
 # Countries listed as supported in README.md must be in the registry
 $test_data = array('FK','LY','MN','SO');
