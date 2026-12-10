@@ -1,0 +1,60 @@
+name: Tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash   # bash -eo pipefail: a failing test before | tee fails the step
+
+jobs:
+  test:
+    name: PHP ${{ matrix.php }}${{ matrix.gmp && ' with gmp' || '' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['5.4', '5.5', '5.6', '7.0', '7.1', '7.2', '7.3', '7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6']
+        gmp: [false]
+        include:
+          - { php: '5.4', gmp: true }
+          - { php: '7.4', gmp: true }
+          - { php: '8.6', gmp: true }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ${{ matrix.gmp && 'gmp' || ':gmp' }}
+          ini-values: error_reporting=-1, display_errors=On
+          coverage: none
+      - name: Check that gmp is ${{ matrix.gmp && 'enabled' || 'disabled' }}
+        run: |
+          php -r 'exit(function_exists("gmp_intval") === ${{ matrix.gmp }} ? 0 : 1);'
+      - name: Lint
+        run: for f in *.php utils/*.php; do php -l "$f"; done
+      - name: Tests
+        run: |
+          cd utils
+          php other-tests.php | tee ../out.txt
+          php test.php | tee -a ../out.txt
+          php ootest.php | tee -a ../out.txt
+      - name: No deprecations, warnings or notices
+        run: "! grep -E 'Deprecated|Warning|Notice|Strict Standards' out.txt"
+
+  composer:
+    name: Validate composer.json
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: composer validate --strict
+
+  php-32bit:
+    name: PHP 7.4 (32-bit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          docker run --rm -v "$PWD":/app -w /app/utils i386/php:7.4-cli sh -c 'php -r "exit(PHP_INT_SIZE === 4 ? 0 : 1);" && php other-tests.php && php test.php && php ootest.php'
