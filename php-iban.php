@@ -17,28 +17,12 @@ function verify_iban($iban,$machine_format_only=false) {
  # Get country of IBAN
  $country = iban_get_country_part($iban);
 
- # Test length of IBAN
- if(strlen($iban)!=iban_country_get_iban_length($country)) { return false; }
+ # Test length of IBAN (an unknown country has no length)
+ $length = iban_country_get_iban_length($country);
+ if($length === false || strlen($iban) !== (int)$length) { return false; }
 
- # Get checksum of IBAN
- $checksum = iban_get_checksum_part($iban);
-
- # Get country-specific IBAN format regex
- $regex = '/'.iban_country_get_iban_format_regex($country).'/';
-
- # Check regex
- if(preg_match($regex,$iban)) {
-  # Regex passed, check checksum
-  if(!iban_verify_checksum($iban)) { 
-   return false;
-  }
- }
- else {
-  return false;
- }
-
- # Otherwise it 'could' exist
- return true;
+ # Check the country-specific IBAN format regex, then the checksum
+ return (preg_match('/'.iban_country_get_iban_format_regex($country).'/',$iban) === 1 && iban_verify_checksum($iban));
 }
 
 # Convert an IBAN to machine format.  To do this, we
