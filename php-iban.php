@@ -1200,23 +1200,52 @@ function _iban_nationalchecksum_implementation_mod97_10($iban,$mode) {
  }
 }
 
+# Implement the national checksum for an Angola (AO) IBAN
+#  The 21 digit NBA ends with 2 ISO 7064 MOD 97-10 check digits
+#  (Source: Banco Nacional de Angola, Aviso n.º 06/2015)
+function _iban_nationalchecksum_implementation_ao($iban,$mode) {
+ return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
+}
+
+# Implement the national checksum for a Bosnia and Herzegovina (BA) IBAN
+#  The BBAN ends with 2 ISO 7064 MOD 97-10 check digits
+#  (Source: Central Bank of Bosnia and Herzegovina, No. 06.06/440-7/07)
+function _iban_nationalchecksum_implementation_ba($iban,$mode) {
+ return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
+}
+
+# Implement the national checksum for a Cape Verde (CV) IBAN
+#  The 21 digit NIB ends with 2 ISO 7064 MOD 97-10 check digits, like Portugal
+#  (Source: Banco de Cabo Verde, Instrução Técnica n.º 100/2001)
+function _iban_nationalchecksum_implementation_cv($iban,$mode) {
+ return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
+}
+
+# Implement the national checksum for a Kosovo (XK) IBAN
+#  The BBAN ends with 2 ISO 7064 MOD 97-10 check digits
+#  (Source: Central Bank of the Republic of Kosovo, Regulation on Bank Account Standard Numbering System, 2015)
+function _iban_nationalchecksum_implementation_xk($iban,$mode) {
+ return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
+}
+
+# Implement the national checksum for a Mozambique (MZ) IBAN
+#  The 21 digit NIB ends with 2 ISO 7064 MOD 97-10 check digits, like Portugal
+#  (NOTE: Structure from Banco de Moçambique Aviso n.º 18/GBM/2013; the check digits were verified on published IBANs)
+function _iban_nationalchecksum_implementation_mz($iban,$mode) {
+ return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
+}
+
+# Implement the national checksum for a Sao Tome and Principe (ST) IBAN
+#  The BBAN ends with 2 ISO 7064 MOD 97-10 check digits, like Portugal
+#  (NOTE: No official BCSTP text found; verified with the SWIFT IBAN registry example)
+function _iban_nationalchecksum_implementation_st($iban,$mode) {
+ return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
+}
+
 # Implement the national checksum for an Timor-Lest (TL) IBAN
 #  (NOTE: Reverse engineered, but works on 2 different IBAN from official sources)
 function _iban_nationalchecksum_implementation_tl($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
- $bban = iban_get_bban_part($iban);
- $bban_less_checksum = substr($bban,0,strlen($bban)-2);
- $expected_nationalchecksum = _iso7064_mod97_10_generated($bban_less_checksum);
- if($mode=='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode=='set') {
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode=='verify') {
-  return ($nationalchecksum == $expected_nationalchecksum);
- }
+ return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
 }
 
 # Luhn Check
