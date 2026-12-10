@@ -719,7 +719,6 @@ function _iso7064_mod97_10($str) {
 #  (weights 9,7,3,1,9,7,3): (10 - (sum mod 10)) mod 10
 #  (Source: Bank of Albania, Regulation no. 42 of 16.07.2008 and Regulation no. 26 of 04.05.2022)
 function _iban_nationalchecksum_implementation_al($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  $bban = iban_get_bban_part($iban);
  $nationalchecksum = iban_get_nationalchecksum_part($iban);
  $weights = array(9,7,3,1,9,7,3);
@@ -732,11 +731,9 @@ function _iban_nationalchecksum_implementation_al($iban,$mode) {
   return $expected_nationalchecksum;
  }
  elseif($mode=='set') {
-  if($expected_nationalchecksum === '') { return ''; }
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
  elseif($mode=='verify') {
-  if($expected_nationalchecksum === '') { return false; }
   return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
@@ -834,7 +831,6 @@ function _iban_nationalchecksum_implementation_fr_letters2numbers_helper($bban) 
 #  from the right: (10 - (sum mod 10)) mod 10
 #  (Source: Eesti Pangaliit, "Siseriiklik kontonumber"; ECBS TR201 v3.23, chapter Estonia)
 function _iban_nationalchecksum_implementation_ee($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  $nationalchecksum = iban_get_nationalchecksum_part($iban);
  # the account number without its check digit, read from the right
  $account = strrev(substr(iban_get_account_part($iban),0,-1));
@@ -848,11 +844,9 @@ function _iban_nationalchecksum_implementation_ee($iban,$mode) {
   return $expected_nationalchecksum;
  }
  elseif($mode=='set') {
-  if($expected_nationalchecksum === '') { return ''; }
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
  elseif($mode=='verify') {
-  if($expected_nationalchecksum === '') { return false; }
   return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
@@ -891,7 +885,6 @@ function _iban_nationalchecksum_implementation_km($iban,$mode) {
 #  where a remainder of 10 gives check digit 1.
 #  (Source: BCCR, "Estándar físico - Compensación y Liquidación de Cheques", 2017)
 function _iban_nationalchecksum_implementation_cr($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  $bban = iban_get_bban_part($iban);
  $nationalchecksum = iban_get_nationalchecksum_part($iban);
  $weights = array(1,2,3,4,5,6,7,8,9,1,2,3,4,5,6,7);
@@ -906,11 +899,9 @@ function _iban_nationalchecksum_implementation_cr($iban,$mode) {
   return $expected_nationalchecksum;
  }
  elseif($mode=='set') {
-  if($expected_nationalchecksum === '') { return ''; }
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
  elseif($mode=='verify') {
-  if($expected_nationalchecksum === '') { return false; }
   return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
@@ -976,7 +967,6 @@ function _iban_nationalchecksum_implementation_fr($iban,$mode) {
 #  For a cash settlement centre (BIK ending in '000') '0' + digits 5-6 of the BIK are used instead.
 #  (Source: Bank of Russia, "Порядок расчета контрольного ключа в номере лицевого счета", 08.09.1997 N 515)
 function _iban_nationalchecksum_implementation_ru($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  $bban = iban_get_bban_part($iban);
  $bik = substr($bban,0,9);
  $account = substr($bban,9,20);
@@ -996,11 +986,9 @@ function _iban_nationalchecksum_implementation_ru($iban,$mode) {
   return $expected_nationalchecksum;
  }
  elseif($mode=='set') {
-  if($expected_nationalchecksum === '') { return ''; }
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
  elseif($mode=='verify') {
-  if($expected_nationalchecksum === '') { return false; }
   return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
@@ -1202,7 +1190,6 @@ $p = ($p*$radix) % $modulus;
 #  'find' returns both check digits as '<bank code> and <account number>'.
 #  (Source: HNB, Odluka o konstrukciji i upotrebi IBAN, Narodne novine 162/2004)
 function _iban_nationalchecksum_implementation_hr($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  $bban = iban_get_bban_part($iban);
  $expected_bank_checkdigit = _iso7064_mod11_10(substr($bban,0,6));
  $expected_account_checkdigit = _iso7064_mod11_10(substr($bban,7,9));
@@ -1244,7 +1231,6 @@ function _iban_nationalchecksum_implementation_me($iban,$mode) {
 #  'find' returns both check digits as '<bank and branch> and <account number>'.
 #  (Source: MNB rendelet 35/2017. (XII. 14.); ECBS TR201 v3.23, chapter Hungary)
 function _iban_nationalchecksum_implementation_hu($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  $bban = iban_get_bban_part($iban);
  $expected_bank_checkdigit = _iban_nationalchecksum_implementation_hu_helper(substr($bban,0,7));
  $expected_account_checkdigit = _iban_nationalchecksum_implementation_hu_helper(substr($bban,8,15));
@@ -1362,7 +1348,6 @@ function _iban_nationalchecksum_implementation_si($iban,$mode) {
 #  'find' returns both check digits as '<prefix> and <base number>'.
 #  (Source: Czech National Bank, Decree No. 169/2011 Coll.)
 function _iban_nationalchecksum_implementation_cz($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  $bban = iban_get_bban_part($iban);
  $prefix = substr($bban,4,6);
  $base = substr($bban,10,10);
@@ -1447,7 +1432,6 @@ function _iban_nationalchecksum_implementation_tl($iban,$mode) {
 #  over the first 7 digits (weights 3,9,7,1,3,9,7): (10 - (sum mod 10)) mod 10
 #  (Source: NBP, Dziennik Urzędowy NBP 2025 poz. 29; ECBS TR201 v3.23, chapter Poland)
 function _iban_nationalchecksum_implementation_pl($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  $bban = iban_get_bban_part($iban);
  $nationalchecksum = iban_get_nationalchecksum_part($iban);
  $weights = array(3,9,7,1,3,9,7);
@@ -1460,11 +1444,9 @@ function _iban_nationalchecksum_implementation_pl($iban,$mode) {
   return $expected_nationalchecksum;
  }
  elseif($mode=='set') {
-  if($expected_nationalchecksum === '') { return ''; }
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
  elseif($mode=='verify') {
-  if($expected_nationalchecksum === '') { return false; }
   return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
@@ -1542,7 +1524,6 @@ function _damm($input) {
 #  The last digit of the BBAN is a Luhn check digit over the first 13 digits
 #  (Source: ECBS TR201 v3.23, chapter Finland)
 function _iban_nationalchecksum_implementation_fi($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  $bban = iban_get_bban_part($iban);
  $nationalchecksum = iban_get_nationalchecksum_part($iban);
  # the check digit makes the Luhn sum of the whole BBAN a multiple of 10
@@ -1551,11 +1532,9 @@ function _iban_nationalchecksum_implementation_fi($iban,$mode) {
   return $expected_nationalchecksum;
  }
  elseif($mode=='set') {
-  if($expected_nationalchecksum === '') { return ''; }
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
  elseif($mode=='verify') {
-  if($expected_nationalchecksum === '') { return false; }
   return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
@@ -1591,7 +1570,6 @@ function _iban_nationalchecksum_implementation_it($iban,$mode) {
 #  would need check digit 10 does not exist.
 #  (Source: ECBS TR201 v3.23, chapter Iceland)
 function _iban_nationalchecksum_implementation_is($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  $kennitala = substr(iban_get_bban_part($iban),-10);
  $nationalchecksum = iban_get_nationalchecksum_part($iban);
  $weights = array(3,2,7,6,5,4,3,2);
