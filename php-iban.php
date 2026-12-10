@@ -531,61 +531,22 @@ function _iban_load_registry() {
  if($failed) { return; }
  # if the registry is not yet loaded, or has been corrupted, reload
  if(!is_array($_iban_registry) || count($_iban_registry)<1) {
-  $data = file_get_contents(dirname(__FILE__) . '/registry.txt');
+  $data = file_get_contents(__DIR__ . '/registry.txt');
   if($data === false) {
    $failed = true;
    $_iban_registry = array();
    return;
   }
+  # the fields of registry.txt, in file order
+  $keys = array('country','country_name','domestic_example','bban_example','bban_format_swift','bban_format_regex','bban_length','iban_example','iban_format_swift','iban_format_regex','iban_length','bban_bankid_start_offset','bban_bankid_stop_offset','bban_branchid_start_offset','bban_branchid_stop_offset','registry_edition','country_sepa','country_swift_official','bban_checksum_start_offset','bban_checksum_stop_offset','country_iana','country_iso3166','parent_registrar','currency_iso4217','central_bank_url','central_bank_name','membership');
   $lines = explode("\n",$data);
   array_shift($lines); # drop leading description line
   # loop through lines
   foreach($lines as $line) {
-   if($line!='') {
-    # avoid spewing tonnes of PHP warnings under bad PHP configs - see issue #69
-    if(function_exists('ini_set')) {
-     # split to fields
-     $old_display_errors_value = ini_get('display_errors');
-     ini_set('display_errors',false);
-     $old_error_reporting_value = ini_get('error_reporting');
-     ini_set('error_reporting',false);
-    }
-    list($country,$country_name,$domestic_example,$bban_example,$bban_format_swift,$bban_format_regex,$bban_length,$iban_example,$iban_format_swift,$iban_format_regex,$iban_length,$bban_bankid_start_offset,$bban_bankid_stop_offset,$bban_branchid_start_offset,$bban_branchid_stop_offset,$registry_edition,$country_sepa,$country_swift_official,$bban_checksum_start_offset,$bban_checksum_stop_offset,$country_iana,$country_iso3166,$parent_registrar,$currency_iso4217,$central_bank_url,$central_bank_name,$membership) = explode('|',$line);
-    # avoid spewing tonnes of PHP warnings under bad PHP configs - see issue #69
-    if(function_exists('ini_set')) {
-     ini_set('display_errors',$old_display_errors_value);
-     ini_set('error_reporting',$old_error_reporting_value);
-    }
-    # assign to registry
-    $_iban_registry[$country] = array(
-                                'country'			=>	$country,
- 				'country_name'			=>	$country_name,
-				'country_sepa'			=>	$country_sepa,
- 				'domestic_example'		=>	$domestic_example,
-				'bban_example'			=>	$bban_example,
-				'bban_format_swift'		=>	$bban_format_swift,
-				'bban_format_regex'		=>	$bban_format_regex,
-				'bban_length'			=>	$bban_length,
-				'iban_example'			=>	$iban_example,
-				'iban_format_swift'		=>	$iban_format_swift,
-				'iban_format_regex'		=>	$iban_format_regex,
-				'iban_length'			=>	$iban_length,
-				'bban_bankid_start_offset'	=>	$bban_bankid_start_offset,
-				'bban_bankid_stop_offset'	=>	$bban_bankid_stop_offset,
-				'bban_branchid_start_offset'	=>	$bban_branchid_start_offset,
-				'bban_branchid_stop_offset'	=>	$bban_branchid_stop_offset,
-				'registry_edition'		=>	$registry_edition,
-                'country_swift_official'        =>      $country_swift_official,
-				'bban_checksum_start_offset'	=>	$bban_checksum_start_offset,
-				'bban_checksum_stop_offset'	=>	$bban_checksum_stop_offset,
-				'country_iana'			=>	$country_iana,
-				'country_iso3166'		=>	$country_iso3166,
-				'parent_registrar'		=>	$parent_registrar,
-				'currency_iso4217'		=>	$currency_iso4217,
-				'central_bank_url'		=>	$central_bank_url,
-				'central_bank_name'		=>	$central_bank_name,
-                'membership'            =>  $membership
-                               );
+   $fields = explode('|',$line);
+   # skip empty or malformed lines (this also avoids the PHP warnings of issue #69)
+   if(count($fields) === 27) {
+    $_iban_registry[$fields[0]] = array_combine($keys,$fields);
    }
   }
  }
