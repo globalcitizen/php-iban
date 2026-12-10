@@ -389,7 +389,7 @@ function iban_country_get_currency_iso4217($iban_country) {
 #        sometimes multiple countries share one central bank)
 function iban_country_get_central_bank_url($iban_country) {
  $result = _iban_country_get_info($iban_country,'central_bank_url');
- if($result!='') { $result = 'http://' . $result . '/'; }
+ if((string)$result !== '') { $result = 'http://' . $result . '/'; }
  return $result;
 }
 
@@ -601,7 +601,7 @@ function _iban_country_get_info($country,$code) {
 function _iban_load_mistranscriptions() {
  global $_iban_mistranscriptions;
  # do not reload if already present
- if(is_array($_iban_mistranscriptions) && count($_iban_mistranscriptions) == 36) { return true; }
+ if(is_array($_iban_mistranscriptions) && count($_iban_mistranscriptions) === 36) { return true; }
  $_iban_mistranscriptions = array();
  $file = dirname(__FILE__) . '/mistranscriptions.txt';
  if(!file_exists($file) || !is_readable($file)) { return false; }
@@ -640,7 +640,7 @@ function iban_verify_nationalchecksum($iban) {
 #  (NOTE: only works for some countries)
 function iban_set_nationalchecksum($iban) {
  $result = _iban_nationalchecksum_implementation($iban,'set');
- if($result != '' ) {
+ if($result !== '') {
   $result = iban_set_checksum($result); # recalculate IBAN-level checksum
  }
  return $result;
@@ -675,7 +675,7 @@ function _iso7064_mod112_catita($input) {
  }
  $p %= 11;
  $result = (12 - $p) % 11;
- if($result == 10) { $result = 'X'; }
+ if($result === 10) { $result = 'X'; }
  return $result;
 }
 
