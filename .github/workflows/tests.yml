@@ -34,11 +34,12 @@ jobs:
         run: |
           php -r 'exit(function_exists("gmp_intval") === ${{ matrix.gmp }} ? 0 : 1);'
       - name: Lint
-        run: for f in *.php utils/*.php; do php -l "$f"; done
+        run: |
+          for f in *.php utils/*.php; do php -l "$f" || exit 1; done 2>&1 | tee out.txt
       - name: Tests
         run: |
           cd utils
-          php other-tests.php | tee ../out.txt
+          php other-tests.php | tee -a ../out.txt
           php test.php | tee -a ../out.txt
           php ootest.php | tee -a ../out.txt
       - name: No deprecations, warnings or notices
