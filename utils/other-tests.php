@@ -225,6 +225,27 @@ foreach($test_data as $this_test) {
  print "OK.\n";
 }
 
+# === iban_mistranscription_suggestions ==========================
+# Some entries in mistranscriptions.txt continue on a second line
+# (c-j: "L" / "S", c-o: "Q" / "R"). Each input below is a registry
+# example with one character misread in this way.
+$test_data = array(	# input					# expected suggestion
+			array('MT84MALT011000012345MTLCAST001J',	'MT84MALT011000012345MTLCAST001S'),	# 'S' misread as 'J'
+			array('GB07JOYD30963412345678',		'GB07LOYD30963412345678'),		# 'L' misread as 'J'
+			array('OA58DOHB00001234567890ABCDEFG',	'QA58DOHB00001234567890ABCDEFG'),	# 'Q' misread as 'O'
+			array('OO49AAAA1B31007593840000',		'RO49AAAA1B31007593840000'),		# 'R' misread as 'O'
+             );
+foreach($test_data as $this_test) {
+ list($input,$expected) = $this_test;
+ print " - iban_mistranscription_suggestions() for '$input'... ";
+ $suggestions = iban_mistranscription_suggestions($input);
+ if(!in_array($expected,$suggestions,true)) {
+  print "FAILED (expected '$expected' in '" . implode(',',$suggestions) . "')\n";
+  exit(1);
+ }
+ print "OK.\n";
+}
+
 # === registry countries ======================================
 # Countries listed as supported in README.md must be in the registry
 $test_data = array('FK','LY','MN','SO');
