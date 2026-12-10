@@ -168,11 +168,12 @@ function iban_checksum_string_replace($s) {
 
 # Same as below but actually returns resulting checksum
 function iban_mod97_10_checksum($numeric_representation) {
- $checksum = intval(substr($numeric_representation, 0, 1));
- for ($position = 1; $position < strlen($numeric_representation); $position++) {
-  $checksum *= 10;
-  $checksum += intval(substr($numeric_representation,$position,1));
-  $checksum %= 97;
+ # 7 digits at a time: the remainder (at most 2 digits) followed by 7 digits stays
+ # below 2^31, so this also works with 32-bit integers
+ $checksum = 0;
+ $length = strlen($numeric_representation);
+ for($position = 0; $position < $length; $position += 7) {
+  $checksum = intval($checksum . substr($numeric_representation,$position,7)) % 97;
  }
  return $checksum;
 }
@@ -183,28 +184,8 @@ function iban_mod97_10($numeric_representation) {
  # prefer php5 gmp extension if available
  if(!($__disable_iiban_gmp_extension) && function_exists('gmp_intval') && $numeric_representation!='') { return gmp_intval(gmp_mod(gmp_init($numeric_representation, 10),'97')) === 1; }
 
-/*
- # old manual processing (~16x slower)
- $checksum = intval(substr($numeric_representation, 0, 1));
- for ($position = 1; $position < strlen($numeric_representation); $position++) {
-  $checksum *= 10;
-  $checksum += intval(substr($numeric_representation,$position,1));
-  $checksum %= 97;
- }
- return $checksum;
- */
-
- # new manual processing (~3x slower)
- $length = strlen($numeric_representation);
- $rest = "";
- $position = 0;
- while ($position < $length) {
-        $value = 9-strlen($rest);
-        $n = $rest . substr($numeric_representation,$position,$value);
-        $rest = $n % 97;
-        $position = $position + $value;
- }
- return ($rest === 1);
+ # manual processing
+ return (iban_mod97_10_checksum($numeric_representation) === 1);
 }
 
 # Get an array of all the parts from an IBAN
