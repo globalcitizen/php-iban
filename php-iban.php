@@ -877,7 +877,7 @@ function _iban_nationalchecksum_implementation_fr($iban,$mode) {
  #  The account number has 11 characters in France and 12 digits in UEMOA countries.
  #  With 11 characters this is the usual 97 - mod97( (89 x bank) + (15 x branch) + (3 x account) ).
  $expected_nationalchecksum = 97 - iban_mod97_10_checksum(substr($bban_numeric_form,0,-2) . '00');
- if(strlen($expected_nationalchecksum) == 1) { $expected_nationalchecksum = '0' . $expected_nationalchecksum; }
+ $expected_nationalchecksum = str_pad($expected_nationalchecksum, 2, '0', STR_PAD_LEFT);
  # return
  if($mode=='find') {
   return $expected_nationalchecksum;

@@ -279,6 +279,25 @@ foreach($test_data as $this_test) {
  $i++;
 }
 
+# === iban_find_nationalchecksum() always returns a string =====
+#  (the French RIB key was returned as an integer when it was 10 or higher)
+$test_data = array(
+			      # input					# expected
+			array('FR1420041010050500013M02606',		'06'),
+			array('FR7630006000011234567890189',		'89'),		# was int(89)
+			array('MC5811222000010123456789030',		'30'),		# was int(30)
+             );
+$i=0;
+foreach($test_data as $this_test) {
+ print " - national checksum find type test #$i... ";
+ if(iban_find_nationalchecksum($this_test[0]) !== $this_test[1]) {
+  print "FAILED.\n";
+  exit(1);
+ }
+ print "OK.\n";
+ $i++;
+}
+
 # Verify all of the example IBANs using the validate-list script
 $example_ibans_dir = dirname(__FILE__) . '/example-ibans/';
 if(!file_exists($example_ibans_dir) && is_dir($example_ibans_dir)) {
