@@ -1247,19 +1247,18 @@ function _damm($input) {
 
 # Implement the national checksum for an Italian (IT) IBAN
 function _iban_nationalchecksum_implementation_it($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  $nationalchecksum = iban_get_nationalchecksum_part($iban);
  $bban = iban_get_bban_part($iban);
  $bban_less_checksum = substr($bban,1);
  $expected_nationalchecksum = _italian($bban_less_checksum);
- if($mode=='find') {
+ if($mode==='find') {
   return $expected_nationalchecksum;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode=='verify') {
-  return (iban_get_nationalchecksum_part($iban) == $expected_nationalchecksum);
+ elseif($mode==='verify') {
+  return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
 
@@ -1285,7 +1284,7 @@ function _italian($input)
  for ($k = 0; $k < 22; $k++) {
   $character = $input[$k];
   $value = ($character >= '0' && $character <= '9') ? ord($character) - 48 : ord($character) - 65;
-  $sum += ($k % 2 == 0) ? $oddList[$value] : $value;
+  $sum += ($k % 2 === 0) ? $oddList[$value] : $value;
  }
  return chr(65 + $sum % 26);
 }
