@@ -430,7 +430,7 @@ function iban_mistranscription_suggestions($incorrect_iban) {
  $numbers = array('0','1','2','3','4','5','6','7','8','9');
  for($i=0;$i<$length;$i++) {
   # get the character at this position
-  $character = substr($incorrect_iban,$i,1);
+  $character = $incorrect_iban[$i];
   # for each known transcription error resulting in this character
   foreach($_iban_mistranscriptions[$character] as $possible_origin) {
    # if we're:
@@ -439,15 +439,13 @@ function iban_mistranscription_suggestions($incorrect_iban) {
    #  - in the 3rd or 4th characters (checksum) and the possible
    #    replacement is a number
    #  - later in the string
-   if(($i<2 && !in_array($possible_origin,$numbers)) ||
-      ($i>=2 && $i<=3 && in_array($possible_origin,$numbers)) ||
-      $i>3) {
+   if($i>3 || ($i<2 && !in_array($possible_origin,$numbers,true)) || ($i>=2 && in_array($possible_origin,$numbers,true))) {
     # construct a possible IBAN using this possible origin for the
     # mistranscribed character, replaced at this position only
     $possible_iban = substr($incorrect_iban,0,$i) . $possible_origin .  substr($incorrect_iban,$i+1);
-    # if the checksum passes, return it as a possibility
-    if(verify_iban($possible_iban)) {
-     array_push($suggestions,$possible_iban);
+    # if the checksum passes, return it as a possibility (the IBAN is already in machine format)
+    if(verify_iban($possible_iban,true)) {
+     $suggestions[] = $possible_iban;
     }
    }
   }
@@ -456,15 +454,7 @@ function iban_mistranscription_suggestions($incorrect_iban) {
  # now we check for the type of mistransposition case where all of
  # the characters of a certain type within a string were mistransposed.
  #  - first generate a character frequency table
- $char_freqs = array();
- for($i=0;$i<strlen($incorrect_iban);$i++) {
-  if(!isset($char_freqs[substr($incorrect_iban,$i,1)])) {
-   $char_freqs[substr($incorrect_iban,$i,1)] = 1;
-  }
-  else {
-   $char_freqs[substr($incorrect_iban,$i,1)]++;
-  }
- }
+ $char_freqs = array_count_values(str_split($incorrect_iban));
  #  - now, for each of the characters in the string...
  foreach($char_freqs as $char=>$freq) {
   # if the character occurs more than once
@@ -472,8 +462,8 @@ function iban_mistranscription_suggestions($incorrect_iban) {
    # check the 'all occurrences of <char> were mistranscribed' case
    foreach($_iban_mistranscriptions[$char] as $possible_origin) {
     $possible_iban = str_replace($char,$possible_origin,$incorrect_iban);
-    if(verify_iban($possible_iban)) {
-     array_push($suggestions,$possible_iban);
+    if(verify_iban($possible_iban,true)) {
+     $suggestions[] = $possible_iban;
     }
    }
   }
