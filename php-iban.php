@@ -920,42 +920,35 @@ function _iban_nationalchecksum_implementation_tg($iban,$mode) {
 }
 
 # Implement the national checksum for a Norway (NO) IBAN
-#  (NOTE: Built from description at https://docs.oracle.com/cd/E18727_01/doc.121/e13483/T359831T498954.htm, not well tested)
+#  The 11th digit of the account number is a MOD 11 check digit over the first 10 digits
+#  (weights 5,4,3,2,7,6,5,4,3,2): 11 - (sum mod 11), where 11 becomes 0. Account numbers
+#  that would need check digit 10 are not issued, so they are invalid.
+#  (Source: Bits AS, Norwegian standard for bank account numbers)
 function _iban_nationalchecksum_implementation_no($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  # first, extract the BBAN
  $bban = iban_get_bban_part($iban);
- # then, the account
- $account = iban_get_account_part($iban);
  # existing checksum
  $nationalchecksum = iban_get_nationalchecksum_part($iban);
- # bban less checksum
- $bban_less_checksum = substr($bban,0,strlen($bban)-strlen($nationalchecksum));
  # factor table
  $factors = array(5,4,3,2,7,6,5,4,3,2);
  # calculate checksum
  $total = 0;
  for($i=0;$i<10;$i++) {
-  $total += $bban_less_checksum[$i] * $factors[$i];
+  $total += $bban[$i] * $factors[$i];
  }
- $total += $nationalchecksum;
- # mod11
- $remainder = $total % 11;
- # to find the correct check digit, we add the remainder to the current check digit,
- #  mod10 (ie. rounding at 10, such that 10 = 0, 11 = 1, etc.)
- $calculated_checksum = ($nationalchecksum + $remainder)%10;
- if($mode == 'find') {
-  if($remainder == 0) { return $nationalchecksum; }
-  else {
-   return $calculated_checksum;
-  }
+ $expected_nationalchecksum = (11 - ($total % 11)) % 11;
+ # a check digit of 10 does not exist: such account numbers are invalid
+ $expected_nationalchecksum = ($expected_nationalchecksum === 10) ? '' : (string)$expected_nationalchecksum;
+ if($mode === 'find') {
+  return $expected_nationalchecksum;
  }
- elseif($mode == 'set') {
-  return _iban_nationalchecksum_set($iban,$calculated_checksum);
+ elseif($mode === 'set') {
+  if($expected_nationalchecksum === '') { return ''; }
+  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode == 'verify') {
-  if($remainder == 0) { return true; }
-  return false;
+ elseif($mode === 'verify') {
+  if($expected_nationalchecksum === '') { return false; }
+  return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
 
@@ -1087,79 +1080,26 @@ function _iban_nationalchecksum_implementation_mk($iban,$mode) {
  return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
 }
 
-# Implement the national checksum for an Netherlands (NL) IBAN
-#  This applies to most banks, but not to 'INGB', therefore we
-#  treat it specially here.
-#  (Original code: Validate_NL PEAR class, since extended)
-function _iban_nationalchecksum_implementation_nl($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
- $bank = iban_get_bank_part($iban);
- if(strtoupper($bank) == 'INGB') {
-  return '';
- }
- $account = iban_get_account_part($iban);
- $checksum = 0;
- for ($i = 0; $i < 10; $i++) {
-  $checksum += ((int)$account[$i] * (10 - $i));
- }
- $remainder = $checksum % 11;
- if($mode=='verify') {
-  return ($remainder==0); # we return the result of mod11, if 0 it's good
- }
- elseif($mode=='set') {
-  if($remainder==0) {
-   return $iban; # we return as expected if the checksum is ok
-  }
-  return ''; # we return unimplemented if the checksum is bad
- }
- elseif($mode=='find') {
-  return ''; # does not make sense for this 0-digit checksum
- }
-}
+# Netherlands (NL): there is no national checksum. The former '11-proef' (elfproef)
+#  implementation was removed: since the move to IBAN (2014) banks issue account
+#  numbers that do not pass it (it already never applied to 'INGB'), so a failed
+#  elfproef does not mean the IBAN is wrong. The IBAN MOD 97-10 checksum is the only check.
 
 # Implement the national checksum for an Portugal (PT) IBAN
 #  (NOTE: Reverse engineered)
 function _iban_nationalchecksum_implementation_pt($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
- $bban = iban_get_bban_part($iban);
- $bban_less_checksum = substr($bban,0,strlen($bban)-2);
- $expected_nationalchecksum = _iso7064_mod97_10_generated($bban_less_checksum);
- if($mode=='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode=='set') {
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode=='verify') {
-  return ($nationalchecksum == $expected_nationalchecksum);
- }
+ return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
 }
 
 # Implement the national checksum for an Serbia (RS) IBAN
-#  (NOTE: Reverse engineered, including bank 'Narodna banka Srbije' (908) exception. For two 
-#         separately published and legitimate looking IBANs from that bank, there appears to
-#         be a +97 offset on the checksum, so we simply ignore all checksums for this bank.)
+#  (NOTE: Reverse engineered)
 function _iban_nationalchecksum_implementation_rs($iban,$mode) {
- $bank = iban_get_bank_part($iban);
- if($bank == '908') {
-  return '';
- }
  return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
 }
 
 # Implement the national checksum for an Slovenia (SI) IBAN
-#  Note: It appears that the central bank does not use these
-#        checksums, thus an exception has been added.
 #  (NOTE: Reverse engineered)
 function _iban_nationalchecksum_implementation_si($iban,$mode) {
- $bank = iban_get_bank_part($iban);
- # Bank of Slovenia does not use the legacy checksum scheme.
- #  Accounts in this namespace appear to be the central bank 
- #  accounts for licensed local banks.
- if($bank == '01') {
-  return '';
- }
  return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
 }
 
@@ -1184,19 +1124,18 @@ function _iban_nationalchecksum_implementation_sk($iban,$mode) {
 
 # Implement the national checksum for MOD97-10 countries
 function _iban_nationalchecksum_implementation_mod97_10($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  $nationalchecksum = iban_get_nationalchecksum_part($iban);
  $bban = iban_get_bban_part($iban);
- $bban_less_checksum = substr($bban,0,strlen($bban)-2);
+ $bban_less_checksum = substr($bban,0,-2);
  $expected_nationalchecksum = _iso7064_mod97_10_generated($bban_less_checksum);
- if($mode=='find') {
+ if($mode==='find') {
   return $expected_nationalchecksum;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode=='verify') {
-  return ($nationalchecksum == $expected_nationalchecksum);
+ elseif($mode==='verify') {
+  return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
 
@@ -1290,19 +1229,18 @@ function _damm($input) {
 
 # Implement the national checksum for an Italian (IT) IBAN
 function _iban_nationalchecksum_implementation_it($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  $nationalchecksum = iban_get_nationalchecksum_part($iban);
  $bban = iban_get_bban_part($iban);
  $bban_less_checksum = substr($bban,1);
  $expected_nationalchecksum = _italian($bban_less_checksum);
- if($mode=='find') {
+ if($mode==='find') {
   return $expected_nationalchecksum;
  }
- elseif($mode=='set') {
+ elseif($mode==='set') {
   return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
  }
- elseif($mode=='verify') {
-  return (iban_get_nationalchecksum_part($iban) == $expected_nationalchecksum);
+ elseif($mode==='verify') {
+  return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
 
@@ -1312,40 +1250,25 @@ function _iban_nationalchecksum_implementation_sm($iban,$mode) {
   return _iban_nationalchecksum_implementation_it($iban,$mode);
 }
 
-# Italian (and San Marino's) checksum
-# (Credit: Translated by Francesco Zanoni from http://community.visual-basic.it/lucianob/archive/2004/12/26/2464.aspx)
+# Italian (and San Marino's) CIN check letter
+#  Every character of the BBAN without the CIN (digits 0-9, letters A=0 ... Z=25) is converted:
+#  on odd positions (1st, 3rd, ...) with the odd table below, on even positions it keeps its value.
+#  The CIN is the letter of (sum mod 26), A=0 ... Z=25.
+# (Credit: Translated by Francesco Zanoni from http://community.visual-basic.it/lucianob/archive/2004/12/26/2464.aspx, since simplified)
 # (Source: European Commettee of Banking Standards' Register of European Account Numbers (TR201 V3.23 — FEBRUARY 2007), 
 #          available at URL http://www.cnb.cz/cs/platebni_styk/iban/download/TR201.pdf)
 function _italian($input)
 {
-  $digits = str_split('0123456789');
-  $letters = str_split('ABCDEFGHIJKLMNOPQRSTUVWXYZ-. ');
-  $lengthOfBbanWithoutChecksum = 22;
-  $divisor = 26;
-  $evenList = array(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28);
-  $oddList = array(1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3, 6, 8, 12, 14, 16, 10, 22, 25, 24, 23, 27, 28, 26);
-
-  // Character value computation
-  $sum = 0;
-
-  for ($k = 0; $k < $lengthOfBbanWithoutChecksum; $k++) {
-
-    $i = array_search($input[$k], $digits);
-    if ($i === false) {
-      $i = array_search($input[$k], $letters);
-    }
-
-    // In case of wrong characters,
-    // an unallowed checksum value is returned.
-    if ($i === false) {
-      return '';
-    }
-
-    $sum += (($k % 2) == 0 ? $oddList[$i] : $evenList[$i]);
-
-  }
-
-  return $letters[$sum % $divisor];
+ # In case of wrong characters, an unallowed checksum value is returned.
+ if(!preg_match('/^[0-9A-Z]{22}$/',$input)) { return ''; }
+ $oddList = array(1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3, 6, 8, 12, 14, 16, 10, 22, 25, 24, 23);
+ $sum = 0;
+ for ($k = 0; $k < 22; $k++) {
+  $character = $input[$k];
+  $value = ($character >= '0' && $character <= '9') ? ord($character) - 48 : ord($character) - 65;
+  $sum += ($k % 2 === 0) ? $oddList[$value] : $value;
+ }
+ return chr(65 + $sum % 26);
 }
 
 
