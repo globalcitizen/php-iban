@@ -714,6 +714,30 @@ function _iso7064_mod97_10($str) {
  return (98-($check%97));
 }
 
+# Implement the national checksum for an Albania (AL) IBAN
+#  The 8th digit of the BBAN is a MOD 10 check digit over the bank and branch code
+#  (weights 9,7,3,1,9,7,3): (10 - (sum mod 10)) mod 10
+#  (Source: Bank of Albania, Regulation no. 42 of 16.07.2008 and Regulation no. 26 of 04.05.2022)
+function _iban_nationalchecksum_implementation_al($iban,$mode) {
+ $bban = iban_get_bban_part($iban);
+ $nationalchecksum = iban_get_nationalchecksum_part($iban);
+ $weights = array(9,7,3,1,9,7,3);
+ $sum = 0;
+ for($i=0;$i<7;$i++) {
+  $sum += $bban[$i] * $weights[$i];
+ }
+ $expected_nationalchecksum = (string)((10 - ($sum % 10)) % 10);
+ if($mode==='find') {
+  return $expected_nationalchecksum;
+ }
+ elseif($mode==='set') {
+  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
+ }
+ elseif($mode==='verify') {
+  return ($nationalchecksum === $expected_nationalchecksum);
+ }
+}
+
 # Implement the national checksum for a Belgium (BE) IBAN
 #  (Credit: @gaetan-be, fixed by @Olympic1)
 function _iban_nationalchecksum_implementation_be($iban,$mode) {
@@ -802,6 +826,31 @@ function _iban_nationalchecksum_implementation_fr_letters2numbers_helper($bban) 
  return $allNumbers;
 }
 
+# Implement the national checksum for an Estonia (EE) IBAN
+#  The last digit of the domestic account number is a check digit, method 7-3-1
+#  from the right: (10 - (sum mod 10)) mod 10
+#  (Source: Eesti Pangaliit, "Siseriiklik kontonumber"; ECBS TR201 v3.23, chapter Estonia)
+function _iban_nationalchecksum_implementation_ee($iban,$mode) {
+ $nationalchecksum = iban_get_nationalchecksum_part($iban);
+ # the account number without its check digit, read from the right
+ $account = strrev(substr(iban_get_account_part($iban),0,-1));
+ $weights = array(7,3,1);
+ $sum = 0;
+ for($i=0;$i<strlen($account);$i++) {
+  $sum += $account[$i] * $weights[$i % 3];
+ }
+ $expected_nationalchecksum = (string)((10 - ($sum % 10)) % 10);
+ if($mode==='find') {
+  return $expected_nationalchecksum;
+ }
+ elseif($mode==='set') {
+  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
+ }
+ elseif($mode==='verify') {
+  return ($nationalchecksum === $expected_nationalchecksum);
+ }
+}
+
 # NOTE: Worryingly at least one domestic number found within CF online is
 #       not passing national checksum support. Perhaps banks do not issue
 #       with correct RIB (French-style national checksum) despite using
@@ -828,6 +877,32 @@ function _iban_nationalchecksum_implementation_td($iban,$mode) {
 # Implement the national checksum for a Comoros (KM) IBAN
 function _iban_nationalchecksum_implementation_km($iban,$mode) {
  return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+
+# Implement the national checksum for a Costa Rica (CR) IBAN
+#  The BBAN is a fixed '0' followed by the 17 digit 'Cuenta Cliente'. Its last digit is
+#  a check digit: the first 16 digits multiplied by the weights 1..9,1..7, modulo 11,
+#  where a remainder of 10 gives check digit 1.
+#  (Source: BCCR, "Estándar físico - Compensación y Liquidación de Cheques", 2017)
+function _iban_nationalchecksum_implementation_cr($iban,$mode) {
+ $bban = iban_get_bban_part($iban);
+ $nationalchecksum = iban_get_nationalchecksum_part($iban);
+ $weights = array(1,2,3,4,5,6,7,8,9,1,2,3,4,5,6,7);
+ $sum = 0;
+ for($i=0;$i<16;$i++) {
+  $sum += $bban[$i+1] * $weights[$i];
+ }
+ $expected_nationalchecksum = $sum % 11;
+ $expected_nationalchecksum = (string)(($expected_nationalchecksum === 10) ? 1 : $expected_nationalchecksum);
+ if($mode==='find') {
+  return $expected_nationalchecksum;
+ }
+ elseif($mode==='set') {
+  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
+ }
+ elseif($mode==='verify') {
+  return ($nationalchecksum === $expected_nationalchecksum);
+ }
 }
 
 # Implement the national checksum for a Congo (CG) IBAN
@@ -881,6 +956,39 @@ function _iban_nationalchecksum_implementation_fr($iban,$mode) {
  }
  elseif($mode=='verify') {
   return (iban_get_nationalchecksum_part($iban) == $expected_nationalchecksum);
+ }
+}
+
+# Implement the national checksum for a Russia (RU) IBAN
+#  The BBAN is the 9 digit BIK followed by the 20 digit account number. The 9th digit of the
+#  account number is a control key: the last 3 digits of the BIK followed by the account number,
+#  multiplied by the weights 7,1,3 (repeated), must give a sum that is divisible by 10.
+#  For a cash settlement centre (BIK ending in '000') '0' + digits 5-6 of the BIK are used instead.
+#  (Source: Bank of Russia, "Порядок расчета контрольного ключа в номере лицевого счета", 08.09.1997 N 515)
+function _iban_nationalchecksum_implementation_ru($iban,$mode) {
+ $bban = iban_get_bban_part($iban);
+ $bik = substr($bban,0,9);
+ $account = substr($bban,9,20);
+ $nationalchecksum = iban_get_nationalchecksum_part($iban);
+ # the control key is only defined for numeric account numbers
+ if(!preg_match('/^\d{20}$/',$account)) { return ''; }
+ $prefix = (substr($bik,6,3) === '000') ? '0' . substr($bik,4,2) : substr($bik,6,3);
+ # calculate with a 0 in place of the control key
+ $number = $prefix . substr($account,0,8) . '0' . substr($account,9);
+ $weights = array(7,1,3);
+ $sum = 0;
+ for($i=0;$i<strlen($number);$i++) {
+  $sum += ($number[$i] * $weights[$i % 3]) % 10;
+ }
+ $expected_nationalchecksum = (string)((($sum % 10) * 3) % 10);
+ if($mode==='find') {
+  return $expected_nationalchecksum;
+ }
+ elseif($mode==='set') {
+  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
+ }
+ elseif($mode==='verify') {
+  return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
 
@@ -1075,10 +1183,77 @@ $p = ($p*$radix) % $modulus;
  return substr($output_values,$first,1) . substr($output_values,$second,1);
 }
 
+# Implement the national checksum for a Croatia (HR) IBAN
+#  The BBAN is a 7 digit bank code followed by a 10 digit account number. The last digit
+#  of both is an ISO 7064 MOD 11,10 check digit.
+#  'find' returns both check digits as '<bank code> and <account number>'.
+#  (Source: HNB, Odluka o konstrukciji i upotrebi IBAN, Narodne novine 162/2004)
+function _iban_nationalchecksum_implementation_hr($iban,$mode) {
+ $bban = iban_get_bban_part($iban);
+ $expected_bank_checkdigit = _iso7064_mod11_10(substr($bban,0,6));
+ $expected_account_checkdigit = _iso7064_mod11_10(substr($bban,7,9));
+ if($mode==='find') {
+  return $expected_bank_checkdigit . ' and ' . $expected_account_checkdigit;
+ }
+ elseif($mode==='set') {
+  $bban[6] = $expected_bank_checkdigit;
+  $bban[16] = $expected_account_checkdigit;
+  return substr($iban,0,4) . $bban;
+ }
+ elseif($mode==='verify') {
+  return ($bban[6] === $expected_bank_checkdigit && $bban[16] === $expected_account_checkdigit);
+ }
+}
+
+# ISO 7064 MOD 11,10 check digit (hybrid system, used in Croatia)
+#  Returns a 1 character string '0'-'9'.
+function _iso7064_mod11_10($input) {
+ $p = 10;
+ for($i=0;$i<strlen($input);$i++) {
+  $p = ($p + $input[$i]) % 10;
+  if($p === 0) { $p = 10; }
+  $p = ($p * 2) % 11;
+ }
+ return (string)((11 - $p) % 10);
+}
+
 # Implement the national checksum for an Montenegro (ME) IBAN
 #  (NOTE: Reverse engineered)
 function _iban_nationalchecksum_implementation_me($iban,$mode) {
  return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
+}
+
+# Implement the national checksum for a Hungary (HU) IBAN
+#  The BBAN is a 3 digit bank code, a 4 digit branch code, a check digit, a 15 digit
+#  account number and a second check digit. Both check digits are MOD 10 with the
+#  weights 9,7,3,1 (repeated): over the bank and branch code, and over the account number.
+#  'find' returns both check digits as '<bank and branch> and <account number>'.
+#  (Source: MNB rendelet 35/2017. (XII. 14.); ECBS TR201 v3.23, chapter Hungary)
+function _iban_nationalchecksum_implementation_hu($iban,$mode) {
+ $bban = iban_get_bban_part($iban);
+ $expected_bank_checkdigit = _iban_nationalchecksum_implementation_hu_helper(substr($bban,0,7));
+ $expected_account_checkdigit = _iban_nationalchecksum_implementation_hu_helper(substr($bban,8,15));
+ if($mode==='find') {
+  return $expected_bank_checkdigit . ' and ' . $expected_account_checkdigit;
+ }
+ elseif($mode==='set') {
+  $bban[7] = $expected_bank_checkdigit;
+  $bban[23] = $expected_account_checkdigit;
+  return substr($iban,0,4) . $bban;
+ }
+ elseif($mode==='verify') {
+  return ($bban[7] === $expected_bank_checkdigit && $bban[23] === $expected_account_checkdigit);
+ }
+}
+
+# Calculate a Hungarian MOD 10 check digit (weights 9,7,3,1 repeated)
+function _iban_nationalchecksum_implementation_hu_helper($digits) {
+ $weights = array(9,7,3,1);
+ $sum = 0;
+ for($i=0;$i<strlen($digits);$i++) {
+  $sum += $digits[$i] * $weights[$i % 4];
+ }
+ return (string)((10 - ($sum % 10)) % 10);
 }
 
 # Implement the national checksum for an Macedonia (MK) IBAN
@@ -1163,23 +1338,55 @@ function _iban_nationalchecksum_implementation_si($iban,$mode) {
  return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
 }
 
-# Implement the national checksum for Slovak Republic (SK) IBAN
-# Source of algorithm: https://www.nbs.sk/_img/Documents/_Legislativa/_Vestnik/OPAT8-09.pdf
-# Account number is currently verified only, it's possible to also add validation for bank code and account number prefix
-function _iban_nationalchecksum_implementation_sk($iban,$mode) {
- if ($mode !== 'verify') {
-  return '';
+# Implement the national checksum for a Czech Republic (CZ) IBAN
+#  The account number is a 6 digit prefix followed by a 10 digit base number.
+#  Both parts end with a MOD 11 check digit: the weighted sum (weights 10,5,8,4,2,1
+#  for the prefix, 6,3,7,9,10,5,8,4,2,1 for the base number) must be divisible by 11.
+#  A part that would need check digit 10 is invalid, and the base number must contain
+#  at least two non-zero digits.
+#  'find' returns both check digits as '<prefix> and <base number>'.
+#  (Source: Czech National Bank, Decree No. 169/2011 Coll.)
+function _iban_nationalchecksum_implementation_cz($iban,$mode) {
+ $bban = iban_get_bban_part($iban);
+ $prefix = substr($bban,4,6);
+ $base = substr($bban,10,10);
+ $expected_prefix_checkdigit = _iban_nationalchecksum_implementation_cz_helper(substr($prefix,0,5),array(10,5,8,4,2));
+ $expected_base_checkdigit = _iban_nationalchecksum_implementation_cz_helper(substr($base,0,9),array(6,3,7,9,10,5,8,4,2));
+ if($mode==='find') {
+  return $expected_prefix_checkdigit . ' and ' . $expected_base_checkdigit;
  }
+ # no valid check digit exists for this account number
+ if($expected_prefix_checkdigit === '' || $expected_base_checkdigit === '') {
+  return ($mode==='set') ? '' : false;
+ }
+ if($mode==='set') {
+  $bban[9] = $expected_prefix_checkdigit;
+  $bban[19] = $expected_base_checkdigit;
+  return substr($iban,0,4) . $bban;
+ }
+ elseif($mode==='verify') {
+  if(substr($iban,0,2) === 'CZ' && strlen(str_replace('0','',$base)) < 2) { return false; }
+  return (substr($prefix,-1) === $expected_prefix_checkdigit && substr($base,-1) === $expected_base_checkdigit);
+ }
+}
 
- $account = iban_get_account_part($iban);
- $weights = array(6, 3, 7, 9, 10, 5, 8, 4, 2, 1);
-
+# Calculate a Czech/Slovak MOD 11 check digit (the weight of the check digit itself is 1)
+#  Returns '' (empty string) when the check digit would be 10, which is not allowed.
+function _iban_nationalchecksum_implementation_cz_helper($digits,$weights) {
  $sum = 0;
- for ($i=0; $i < 10; $i++) {
-  $sum += $account[$i] * $weights[$i];
+ for($i=0;$i<strlen($digits);$i++) {
+  $sum += $digits[$i] * $weights[$i];
  }
+ $checkdigit = (11 - ($sum % 11)) % 11;
+ if($checkdigit === 10) { return ''; }
+ return (string)$checkdigit;
+}
 
- return $sum % 11 === 0;
+# Implement the national checksum for Slovak Republic (SK) IBAN
+#  Same account number structure and check digits as the Czech Republic (CZ).
+#  (Source: https://www.nbs.sk/_img/Documents/_Legislativa/_Vestnik/OPAT8-09.pdf)
+function _iban_nationalchecksum_implementation_sk($iban,$mode) {
+ return _iban_nationalchecksum_implementation_cz($iban,$mode);
 }
 
 # Implement the national checksum for MOD97-10 countries
@@ -1216,6 +1423,30 @@ function _iban_nationalchecksum_implementation_tl($iban,$mode) {
  }
  elseif($mode=='verify') {
   return ($nationalchecksum == $expected_nationalchecksum);
+ }
+}
+
+# Implement the national checksum for a Poland (PL) IBAN
+#  The 8th digit of the 8 digit bank sort code ('numer rozliczeniowy') is a check digit
+#  over the first 7 digits (weights 3,9,7,1,3,9,7): (10 - (sum mod 10)) mod 10
+#  (Source: NBP, Dziennik Urzędowy NBP 2025 poz. 29; ECBS TR201 v3.23, chapter Poland)
+function _iban_nationalchecksum_implementation_pl($iban,$mode) {
+ $bban = iban_get_bban_part($iban);
+ $nationalchecksum = iban_get_nationalchecksum_part($iban);
+ $weights = array(3,9,7,1,3,9,7);
+ $sum = 0;
+ for($i=0;$i<7;$i++) {
+  $sum += $bban[$i] * $weights[$i];
+ }
+ $expected_nationalchecksum = (string)((10 - ($sum % 10)) % 10);
+ if($mode==='find') {
+  return $expected_nationalchecksum;
+ }
+ elseif($mode==='set') {
+  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
+ }
+ elseif($mode==='verify') {
+  return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
 
@@ -1288,6 +1519,31 @@ function _damm($input) {
  return $checksum;
 }
 
+# Implement the national checksum for a Finland (FI) IBAN
+#  The last digit of the BBAN is a Luhn check digit over the first 13 digits
+#  (Source: ECBS TR201 v3.23, chapter Finland)
+function _iban_nationalchecksum_implementation_fi($iban,$mode) {
+ $bban = iban_get_bban_part($iban);
+ $nationalchecksum = iban_get_nationalchecksum_part($iban);
+ # the check digit makes the Luhn sum of the whole BBAN a multiple of 10
+ $expected_nationalchecksum = (string)((10 - _luhn(substr($bban,0,-1) . '0')) % 10);
+ if($mode==='find') {
+  return $expected_nationalchecksum;
+ }
+ elseif($mode==='set') {
+  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
+ }
+ elseif($mode==='verify') {
+  return ($nationalchecksum === $expected_nationalchecksum);
+ }
+}
+
+# Implement the national checksum for an Aland Islands (AX) IBAN
+#  Same as Finland (FI)
+function _iban_nationalchecksum_implementation_ax($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fi($iban,$mode);
+}
+
 # Implement the national checksum for an Italian (IT) IBAN
 function _iban_nationalchecksum_implementation_it($iban,$mode) {
  if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
@@ -1303,6 +1559,36 @@ function _iban_nationalchecksum_implementation_it($iban,$mode) {
  }
  elseif($mode=='verify') {
   return (iban_get_nationalchecksum_part($iban) == $expected_nationalchecksum);
+ }
+}
+
+# Implement the national checksum for an Iceland (IS) IBAN
+#  The last 10 digits of the BBAN are the kennitala (national identification number)
+#  of the account holder. Its 9th digit is a MOD 11 check digit over the first 8 digits
+#  (weights 3,2,7,6,5,4,3,2): 11 - (sum mod 11), where 11 becomes 0. A kennitala that
+#  would need check digit 10 does not exist.
+#  (Source: ECBS TR201 v3.23, chapter Iceland)
+function _iban_nationalchecksum_implementation_is($iban,$mode) {
+ $kennitala = substr(iban_get_bban_part($iban),-10);
+ $nationalchecksum = iban_get_nationalchecksum_part($iban);
+ $weights = array(3,2,7,6,5,4,3,2);
+ $sum = 0;
+ for($i=0;$i<8;$i++) {
+  $sum += $kennitala[$i] * $weights[$i];
+ }
+ $expected_nationalchecksum = (11 - ($sum % 11)) % 11;
+ # a kennitala that would need check digit 10 does not exist
+ $expected_nationalchecksum = ($expected_nationalchecksum === 10) ? '' : (string)$expected_nationalchecksum;
+ if($mode==='find') {
+  return $expected_nationalchecksum;
+ }
+ elseif($mode==='set') {
+  if($expected_nationalchecksum === '') { return ''; }
+  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
+ }
+ elseif($mode==='verify') {
+  if($expected_nationalchecksum === '') { return false; }
+  return ($nationalchecksum === $expected_nationalchecksum);
  }
 }
 
