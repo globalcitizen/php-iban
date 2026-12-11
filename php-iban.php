@@ -899,6 +899,57 @@ function _iban_nationalchecksum_implementation_tn($iban,$mode) {
  return _iban_nationalchecksum_implementation_fr($iban,$mode);
 }
 
+# Implement the national checksum for the French overseas departments and territories
+#  They use French bank account numbers (RIB) with the French RIB key
+# GF (French Guiana)
+function _iban_nationalchecksum_implementation_gf($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# GP (Guadeloupe)
+function _iban_nationalchecksum_implementation_gp($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# MQ (Martinique)
+function _iban_nationalchecksum_implementation_mq($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# YT (Mayotte)
+function _iban_nationalchecksum_implementation_yt($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# RE (Réunion)
+function _iban_nationalchecksum_implementation_re($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# BL (Saint Barthélemy)
+function _iban_nationalchecksum_implementation_bl($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# MF (Saint Martin (French part))
+function _iban_nationalchecksum_implementation_mf($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# PM (Saint Pierre and Miquelon)
+function _iban_nationalchecksum_implementation_pm($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# TF (French Southern Territories)
+function _iban_nationalchecksum_implementation_tf($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# NC (New Caledonia)
+function _iban_nationalchecksum_implementation_nc($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# PF (French Polynesia)
+function _iban_nationalchecksum_implementation_pf($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# WF (Wallis and Futuna)
+function _iban_nationalchecksum_implementation_wf($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+
 # Implement the national checksum for a Monaco (MC) IBAN
 #  (Credit: @gaetan-be)
 function _iban_nationalchecksum_implementation_mc($iban,$mode) {
