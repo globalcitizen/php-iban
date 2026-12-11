@@ -7,7 +7,7 @@ Class IBAN {
  public $iban;
 
  function __construct($iban = '') {
-  require_once('php-iban.php'); # load the procedural codebase
+  require_once(__DIR__ . '/php-iban.php'); # load the procedural codebase
   $this->iban = $iban;
  }
 
