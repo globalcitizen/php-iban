@@ -446,7 +446,7 @@ __[Version 2.7.5](https://github.com/globalcitizen/php-iban/releases/tag/v2.7.5)
    * Corrections to Seychelles BBAN and IBAN structure
 
 __[Version 2.7.4](https://github.com/globalcitizen/php-iban/releases/tag/v2.7.4)__ has been released.
- * New function `iban_to_obfsucated_format()` or `ObfuscatedFormat()` to obfuscate IBAN for specific output scenarios (such as relative identification)
+ * New function `iban_to_obfuscated_format()` or `ObfuscatedFormat()` to obfuscate IBAN for specific output scenarios (such as relative identification)
    * Thanks to @jaysee for feature request #99
 
 News: November 2019
@@ -1102,10 +1102,10 @@ $fixed_iban = iban_set_checksum($iban);
 # have such a system, and we have implemented.
 # (Returns '' if unimplemented, true or false)
 $result = iban_verify_nationalchecksum($iban);
-if($result == '') {
+if($result === '') {
  print "National checksum system does not exist or remains unimplemented for the country of IBAN '$iban'.\n";
 }
-elseif($result == true) {
+elseif($result === true) {
  print "IBAN '$iban' passes the national checksum algorithm for its country.\n";
 }
 else {
@@ -1145,6 +1145,21 @@ $human_iban = iban_to_human_format($iban);
 # leading country code and final four characters with
 # asterisks.
 $obfuscated_iban = iban_to_obfuscated_format($iban);
+
+# Convert the letters of a string to digits for the MOD97-10
+# calculation (A=10, B=11, ... Z=35). For an IBAN, first move
+# the country code and check digits to the end.
+$numeric = iban_checksum_string_replace('ABNA0417164300NL91');
+
+# Get the MOD97-10 remainder of a string of digits (0 to 96)
+$remainder = iban_mod97_10_checksum($numeric);
+
+# Determine whether the MOD97-10 remainder of a string of digits
+# is 1, as it is for a valid IBAN (uses the gmp extension when
+# it is available)
+if(iban_mod97_10($numeric)) {
+ # ...
+}
 ```
 
 
@@ -1152,6 +1167,9 @@ IBAN Country-Level Functions
 ----------------------------
 
 ```php
+# Get the list of all IBAN country codes in the registry
+$iban_countries = iban_countries();
+
 # Get the name of an IBAN country
 $country_name = iban_country_get_country_name($iban_country);
 
@@ -1243,9 +1261,12 @@ $central_bank_url = iban_country_get_central_bank_url($iban_country);
 $central_bank_name = iban_country_get_central_bank_name($iban_country);
 
 # Get the membership type of the country
-# There are four types of memberships:
+# There are these types of memberships:
 # * EU-Member States (eu_member)
 # * EFTA-Member States (efta_member)
+# * CEFTA-Member States (cefta_member)
+# * Members of the West African Economic and Monetary Union (bceao_member)
+# * Members of the Central African Economic and Monetary Community (beac_member)
 # * Other Memberships, which have monetary agreements with the EU (other_member)
 # * Non-Members, which don't belong to the EU or have agreements (non_member)
 $country_membership = iban_country_get_membership($iban_country);
