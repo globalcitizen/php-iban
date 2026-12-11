@@ -899,6 +899,11 @@ function _iban_nationalchecksum_implementation_ci($iban,$mode) {
  return _iban_nationalchecksum_implementation_fr($iban,$mode);
 }
 
+# Implement the national checksum for a Guinea-Bissau (GW) IBAN
+function _iban_nationalchecksum_implementation_gw($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+
 # Implement the national checksum for a Mali (ML) IBAN
 function _iban_nationalchecksum_implementation_ml($iban,$mode) {
  return _iban_nationalchecksum_implementation_fr($iban,$mode);
