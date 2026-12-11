@@ -752,6 +752,30 @@ function _iban_nationalchecksum_implementation_es_mod11_helper($numero) {
  return $chequeo;
 }
 
+# Implement the national checksum for an Algeria (DZ) IBAN
+#  The RIB key is calculated like the French RIB key, but over the branch code
+#  and the account number only (without the bank code):
+#  97 - mod97( branch . account . '00' )
+#  (Source: Bank of Algeria, Instruction n°06-2004, which replaces Instruction n°62-94)
+function _iban_nationalchecksum_implementation_dz($iban,$mode) {
+ if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
+ $bban = iban_get_bban_part($iban);
+ $nationalchecksum = iban_get_nationalchecksum_part($iban);
+ # branch code (5 digits) and account number (10 digits), without the bank code and the key
+ $branch_and_account = substr($bban,3,15);
+ $expected_nationalchecksum = 97 - iban_mod97_10_checksum($branch_and_account . '00');
+ $expected_nationalchecksum = str_pad($expected_nationalchecksum, 2, '0', STR_PAD_LEFT);
+ if($mode=='find') {
+  return $expected_nationalchecksum;
+ }
+ elseif($mode=='set') {
+  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
+ }
+ elseif($mode=='verify') {
+  return ($nationalchecksum == $expected_nationalchecksum);
+ }
+}
+
 # Implement the national checksum for a Spanish (ES) IBAN
 #  (Credit: @dem3trio, adapted from code on Spanish Wikipedia at https://es.wikipedia.org/wiki/C%C3%B3digo_cuenta_cliente)
 function _iban_nationalchecksum_implementation_es($iban,$mode) {
@@ -779,27 +803,10 @@ function _iban_nationalchecksum_implementation_es($iban,$mode) {
 # Helper function for the France (FR) BBAN national checksum implementation
 #  (Credit: @gaetan-be)
 function _iban_nationalchecksum_implementation_fr_letters2numbers_helper($bban) {
- $allNumbers = "";
- $conversion = array(
-                     "A" => 1, "B" => 2, "C" => 3, "D" => 4, "E" => 5, "F" => 6, "G" => 7, "H" => 8, "I" => 9, 
-                     "J" => 1, "K" => 2, "L" => 3, "M" => 4, "N" => 5, "O" => 6, "P" => 7, "Q" => 8, "R" => 9, 
-                     "S" => 2, "T" => 3, "U" => 4, "V" => 5, "W" => 6, "X" => 7, "Y" => 8, "Z" => 9
-                    );
- for ($i=0; $i < strlen($bban); $i++) {
-  if(is_numeric($bban[$i])) {
-   $allNumbers .= $bban[$i];
-  }
-  else {
-   $letter = strtoupper($bban[$i]);
-   if(array_key_exists($letter, $conversion)) {
-    $allNumbers .= $conversion[$letter];
-   }
-   else {
-    return null;
-   }
-  }
- }
- return $allNumbers;
+ # only digits and letters can be converted
+ if(!preg_match('/^[0-9A-Za-z]*$/',$bban)) { return null; }
+ # A-I => 1-9, J-R => 1-9, S-Z => 2-9
+ return strtr(strtoupper($bban),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','12345678912345678923456789');
 }
 
 # NOTE: Worryingly at least one domestic number found within CF online is
@@ -817,6 +824,13 @@ function _iban_nationalchecksum_implementation_fr_letters2numbers_helper($bban) 
 #
 # Implement the national checksum for a Central African Republic (CF) IBAN
 function _iban_nationalchecksum_implementation_cf($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+
+# Implement the national checksum for a Cameroon (CM) IBAN
+#  Cameroon uses the French RIB key, like the other CEMAC countries
+#  (NOTE: No official BEAC specification published; verified on bank issued RIBs)
+function _iban_nationalchecksum_implementation_cm($iban,$mode) {
  return _iban_nationalchecksum_implementation_fr($iban,$mode);
 }
 
@@ -847,6 +861,92 @@ function _iban_nationalchecksum_implementation_gq($iban,$mode) {
 
 # Implement the national checksum for a Gabon (GA) IBAN
 function _iban_nationalchecksum_implementation_ga($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+
+# Implement the national checksum for a Burundi (BI) IBAN
+#  The RIB key is calculated like the French RIB key
+#  (NOTE: No official BRB text found; verified with the SWIFT IBAN registry example)
+function _iban_nationalchecksum_implementation_bi($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+
+# Implement the national checksum for a Madagascar (MG) IBAN
+#  The RIB key is calculated like the French RIB key
+#  (NOTE: No official BFM text found; verified on published Malagasy IBANs)
+function _iban_nationalchecksum_implementation_mg($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+
+# Implement the national checksum for a Mauritania (MR) IBAN
+#  The RIB key is calculated like the French RIB key
+#  (NOTE: No official BCM text found; verified with the SWIFT IBAN registry example)
+function _iban_nationalchecksum_implementation_mr($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+
+# Implement the national checksum for a Morocco (MA) IBAN
+#  The 24 digit RIB (bank code, city code, account number, key) uses the French RIB key
+#  (NOTE: No official Bank Al-Maghrib text found; verified on published Moroccan IBANs)
+function _iban_nationalchecksum_implementation_ma($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+
+# Implement the national checksum for a Tunisia (TN) IBAN
+#  The 20 digit RIB (bank code, branch code, account number, key) uses the French RIB key
+#  (Source: ECBS TR201 v3.23, chapter Tunisia)
+function _iban_nationalchecksum_implementation_tn($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+
+# Implement the national checksum for the French overseas departments and territories
+#  They use French bank account numbers (RIB) with the French RIB key
+# GF (French Guiana)
+function _iban_nationalchecksum_implementation_gf($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# GP (Guadeloupe)
+function _iban_nationalchecksum_implementation_gp($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# MQ (Martinique)
+function _iban_nationalchecksum_implementation_mq($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# YT (Mayotte)
+function _iban_nationalchecksum_implementation_yt($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# RE (Réunion)
+function _iban_nationalchecksum_implementation_re($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# BL (Saint Barthélemy)
+function _iban_nationalchecksum_implementation_bl($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# MF (Saint Martin (French part))
+function _iban_nationalchecksum_implementation_mf($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# PM (Saint Pierre and Miquelon)
+function _iban_nationalchecksum_implementation_pm($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# TF (French Southern Territories)
+function _iban_nationalchecksum_implementation_tf($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# NC (New Caledonia)
+function _iban_nationalchecksum_implementation_nc($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# PF (French Polynesia)
+function _iban_nationalchecksum_implementation_pf($iban,$mode) {
+ return _iban_nationalchecksum_implementation_fr($iban,$mode);
+}
+# WF (Wallis and Futuna)
+function _iban_nationalchecksum_implementation_wf($iban,$mode) {
  return _iban_nationalchecksum_implementation_fr($iban,$mode);
 }
 
