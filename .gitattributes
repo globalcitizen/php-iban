@@ -1,0 +1,7 @@
+# Leave the tests, documentation and CI configuration out of the
+# package that Composer installs
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.github export-ignore
+/docs export-ignore
+/utils export-ignore
