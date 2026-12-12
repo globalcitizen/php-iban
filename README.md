@@ -163,7 +163,7 @@ Then just add the following to your `composer.json` file:
 ```json
 {
     "require": {
-        "globalcitizen/php-iban": "5.0.4"
+        "globalcitizen/php-iban": "5.1.0"
     }
 }
 ```
@@ -264,7 +264,7 @@ The following table compares __php-iban__ to other PHP projects offering IBAN-re
 
 | Project                                                        | Lic.  | Proc | OO | Began | Latest | Star  | Watch | Fork | Installs | Home culture | Deps   |
 |----------------------------------------------------------------|-------|------|----|-------|--------|-------|-------|------|----------|--------------|--------|
-| __php-iban__                                                   | LGPL3 | ✔   | ✔ | 2009  | 5.0.5  | 510   | 29    | 104  | 11.5M    | Global       | *none* |
+| __php-iban__                                                   | LGPL3 | ✔   | ✔ | 2009  | 5.1.0  | 510   | 29    | 104  | 11.5M    | Global       | *none* |
 | [iban-validation](https://github.com/jschaedl/iban-validation) | MIT   | ✘   | ✔ | 2013  | 2.7.0  | 105   | 7     | 23   | 4.1M     | German       | 2      |
 | [IsoCodes](https://github.com/ronanguilloux/IsoCodes)          | GPL3  | ✘   | ✔ | 2012  | 2.4.1  | 802   | 18    | 80   | 3.7M     | French       | 4      |
 | [SepaUtil's](https://github.com/AbcAeffchen/SepaUtilities)     | LGPL3 | ✘   | ✔ | 2014  | 2.0.2  | 31    | 7     | 11   | 2.2M     | German       | *none* |
@@ -334,6 +334,21 @@ Your Help Wanted
 
 News: December 2026
 -------------------
+
+__[Version 5.1.0](https://github.com/globalcitizen/php-iban/releases/tag/v5.0.6)__ has been released.
+* Remove the RS bank 908 and SI bank 01 national checksum exceptions by @samipuro in https://github.com/globalcitizen/php-iban/pull/150
+* Performance improvements by @Olympic1 in https://github.com/globalcitizen/php-iban/pull/152
+* Add MOD 97-10 national checksums (AO, BA, CV, MZ, ST, XK) by @Olympic1 in https://github.com/globalcitizen/php-iban/pull/158
+* Use strict comparisons by @Olympic1 in https://github.com/globalcitizen/php-iban/pull/161
+* Simplify verify_iban(), the BBAN part getters and the mistranscription suggestions by @Olympic1 in https://github.com/globalcitizen/php-iban/pull/162
+* Simplify the PHP version constraint in composer.json by @Olympic1 in https://github.com/globalcitizen/php-iban/pull/163
+* Add GitHub Actions workflow for the tests by @Olympic1 in https://github.com/globalcitizen/php-iban/pull/165
+* Load php-iban.php from the library directory in the OO wrapper by @Olympic1 in https://github.com/globalcitizen/php-iban/pull/166
+* Leave the tests and documentation out of the Composer package, and add a .gitignore by @Olympic1 in https://github.com/globalcitizen/php-iban/pull/167
+* Add national checksums for CZ, SK, AL, CR, EE, FI/AX, HR, HU, IS, PL and RU by @Olympic1 in https://github.com/globalcitizen/php-iban/pull/159
+* Update the README by @Olympic1 in https://github.com/globalcitizen/php-iban/pull/164
+* Add example IBANs by @Olympic1 in https://github.com/globalcitizen/php-iban/pull/153
+* Fix validation and national checksum bugs (check digits 00/01/99, BBAN format, RIB key type, goseaside) by @Olympic1 in https://github.com/globalcitizen/php-iban/pull/151
 
 __[Version 5.0.5](https://github.com/globalcitizen/php-iban/releases/tag/v5.0.5)__ has been released.
  * Fix ISO 7064 MOD 97-10 national checksum `97` and `98` wrapping behavior thought to affect `PT`, `RS`, `SI`, `ME`, `MK` and `TL` in ~2.1% of cases.
