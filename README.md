@@ -335,7 +335,7 @@ Your Help Wanted
 News: December 2026
 -------------------
 
-__[Version 5.1.0](https://github.com/globalcitizen/php-iban/releases/tag/v5.0.6)__ has been released.
+__[Version 5.1.0](https://github.com/globalcitizen/php-iban/releases/tag/v5.1.0)__ has been released.
 * Remove the RS bank 908 and SI bank 01 national checksum exceptions by @samipuro in https://github.com/globalcitizen/php-iban/pull/150
 * Performance improvements by @Olympic1 in https://github.com/globalcitizen/php-iban/pull/152
 * Add MOD 97-10 national checksums (AO, BA, CV, MZ, ST, XK) by @Olympic1 in https://github.com/globalcitizen/php-iban/pull/158
