@@ -529,10 +529,11 @@ function _iban_load_mistranscriptions() {
   if(preg_match('/^ *c-(\w) = (.*?)$/',$line,$matches)) {
    # normalize the character to upper case
    $character = strtoupper($matches[1]);
-   # break the possible origins list at '/', strip quotes & spaces
-   $chars = explode(' ',str_replace('"','',preg_replace('/ *?\/ *?/','',$matches[2])));
+   # the possible origins are the quoted characters (this ignores the spaces at the end of
+   # some lines, and a "\r" from Windows line endings)
+   preg_match_all('/"(\w)"/',$matches[2],$origins);
    # assign as possible mistranscriptions for that character
-   $_iban_mistranscriptions[$character] = $chars;
+   $_iban_mistranscriptions[$character] = $origins[1];
   }
  }
  return true;

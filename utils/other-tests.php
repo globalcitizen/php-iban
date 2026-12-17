@@ -327,6 +327,20 @@ foreach($test_data as $this_test) {
  print "OK.\n";
 }
 
+# Every possible origin in mistranscriptions.txt is one character
+#  (c-k and c-m end in a space, which used to add an empty origin)
+print " - mistranscriptions are single characters... ";
+_iban_load_mistranscriptions();
+foreach($_iban_mistranscriptions as $character=>$origins) {
+ foreach($origins as $origin) {
+  if(strlen($origin) !== 1) {
+   print "FAILED (origin '$origin' for '$character')\n";
+   exit(1);
+  }
+ }
+}
+print "OK.\n";
+
 # === registry countries ======================================
 # Countries listed as supported in README.md must be in the registry
 $test_data = array('FK','LY','MN','SO');
