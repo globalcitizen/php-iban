@@ -484,7 +484,8 @@ function _iban_load_registry() {
   }
   # the fields of registry.txt, in file order
   $keys = array('country','country_name','domestic_example','bban_example','bban_format_swift','bban_format_regex','bban_length','iban_example','iban_format_swift','iban_format_regex','iban_length','bban_bankid_start_offset','bban_bankid_stop_offset','bban_branchid_start_offset','bban_branchid_stop_offset','registry_edition','country_sepa','country_swift_official','bban_checksum_start_offset','bban_checksum_stop_offset','country_iana','country_iso3166','parent_registrar','currency_iso4217','central_bank_url','central_bank_name','membership');
-  $lines = explode("\n",$data);
+  # also accept Windows line endings (a git checkout with core.autocrlf), otherwise the last field ends in "\r"
+  $lines = explode("\n",str_replace("\r",'',$data));
   array_shift($lines); # drop leading description line
   # loop through lines
   foreach($lines as $line) {

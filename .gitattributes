@@ -5,3 +5,7 @@
 /.github export-ignore
 /docs export-ignore
 /utils export-ignore
+
+# Always check out the data files with Unix line endings
+/registry.txt text eol=lf
+/mistranscriptions.txt text eol=lf
