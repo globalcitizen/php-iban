@@ -405,6 +405,22 @@ foreach($test_data as $this_test) {
  $i++;
 }
 
+# === OO wrapper: SetChecksum() and SetNationalChecksum() return the corrected IBAN ===
+print " - OO SetChecksum() test... ";
+$myIban = new PHP_IBAN\IBAN('GB00NWBK60161331926819');
+if($myIban->SetChecksum() !== 'GB29NWBK60161331926819' || $myIban->iban !== 'GB29NWBK60161331926819') {
+ print "FAILED.\n";
+ exit(1);
+}
+print "OK.\n";
+print " - OO SetNationalChecksum() test... ";
+$myIban = new PHP_IBAN\IBAN('BE68539007547000');
+if($myIban->SetNationalChecksum() !== 'BE68539007547034' || $myIban->iban !== 'BE68539007547034') {
+ print "FAILED.\n";
+ exit(1);
+}
+print "OK.\n";
+
 # Verify all of the example IBANs using the validate-list script
 $example_ibans_dir = dirname(__FILE__) . '/example-ibans/';
 if(!file_exists($example_ibans_dir) && is_dir($example_ibans_dir)) {
