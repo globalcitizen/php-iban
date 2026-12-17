@@ -102,10 +102,8 @@ function iban_verify_checksum($iban) {
  $tempiban = substr($iban, 4).substr($iban, 0, 4);
  # subsitutute chars
  $tempiban = iban_checksum_string_replace($tempiban);
- # mod97-10
- $result = iban_mod97_10($tempiban);
- # checkvalue of 1 indicates correct IBAN checksum
- if ($result != 1) {
+ # mod97-10: a remainder of 1 indicates a correct IBAN checksum
+ if (!iban_mod97_10($tempiban)) {
   return false;
  }
  # ISO 13616 check digits are 02 to 98. 00, 01 and 99 give the same MOD97-10 result
@@ -158,7 +156,7 @@ function iban_mod97_10_checksum($numeric_representation) {
  $checksum = 0;
  $length = strlen($numeric_representation);
  for($position = 0; $position < $length; $position += 7) {
-  $checksum = intval($checksum . substr($numeric_representation,$position,7)) % 97;
+  $checksum = (int)($checksum . substr($numeric_representation,$position,7)) % 97;
  }
  return $checksum;
 }
@@ -167,7 +165,7 @@ function iban_mod97_10_checksum($numeric_representation) {
 function iban_mod97_10($numeric_representation) {
  global $__disable_iiban_gmp_extension;
  # prefer php5 gmp extension if available
- if(!($__disable_iiban_gmp_extension) && function_exists('gmp_intval') && $numeric_representation!='') { return gmp_intval(gmp_mod(gmp_init($numeric_representation, 10),'97')) === 1; }
+ if(!($__disable_iiban_gmp_extension) && function_exists('gmp_intval') && (string)$numeric_representation !== '') { return gmp_intval(gmp_mod(gmp_init($numeric_representation, 10),'97')) === 1; }
 
  # manual processing
  return (iban_mod97_10_checksum($numeric_representation) === 1);
