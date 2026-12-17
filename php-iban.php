@@ -616,18 +616,19 @@ function _iban_nationalchecksum_implementation_be($iban,$mode) {
 }
 
 # MOD11 helper function for the Spanish (ES) IBAN national checksum implementation
+#  $numero is 10 digits (the BBAN format is checked before). Returns the check digit as a string:
+#  11 - (weighted sum mod 11), where 11 becomes 0 and 10 becomes 1.
 #  (Credit: @dem3trio, code lifted from Spanish Wikipedia at https://es.wikipedia.org/wiki/C%C3%B3digo_cuenta_cliente)
 function _iban_nationalchecksum_implementation_es_mod11_helper($numero) {
- if(strlen($numero)!==10) return "?";
- $cifras = Array(1,2,4,8,5,10,9,7,3,6);
- $chequeo=0;
+ $cifras = array(1,2,4,8,5,10,9,7,3,6);
+ $chequeo = 0;
  for($i=0; $i<10; $i++) {
-  $chequeo += substr($numero,$i,1) * $cifras[$i];
+  $chequeo += $numero[$i] * $cifras[$i];
  }
  $chequeo = 11 - ($chequeo % 11);
- if ($chequeo === 11) $chequeo = 0;
- if ($chequeo === 10) $chequeo = 1;
- return $chequeo;
+ if($chequeo === 11) { $chequeo = 0; }
+ if($chequeo === 10) { $chequeo = 1; }
+ return (string)$chequeo;
 }
 
 # Implement the national checksum for an Algeria (DZ) IBAN
@@ -681,20 +682,10 @@ function _iban_nationalchecksum_implementation_ee($iban,$mode) {
  return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
-# NOTE: Worryingly at least one domestic number found within CF online is
-#       not passing national checksum support. Perhaps banks do not issue
-#       with correct RIB (French-style national checksum) despite using
-#       the legacy format? Perhaps this is a mistranscribed number?
-#        http://www.radiomariacentrafrique.org/virement-bancaire.aspx
-#	  ie. CF19 20001 00001 01401832401 40
-#	The following two numbers work:
-#        http://fondationvoixducoeur.net/fr/pour-contribuer.html
-#	  ie. CF4220002002003712551080145 and CF4220001004113717538890110
-#       Since in the latter case the bank is the same as the former and
-#       the French structure, terminology and 2/3 correct is a fairly high
-#       correlation, we are going to assume that the first error is theirs.
-#
 # Implement the national checksum for a Central African Republic (CF) IBAN
+#  The French RIB key, like the other CEMAC countries.
+#  (NOTE: One IBAN published online, CF19 20001 00001 01401832401 40, fails the key, while other
+#         published IBANs of the same bank pass, so it is assumed to be a mistranscription)
 function _iban_nationalchecksum_implementation_cf($iban,$mode) {
  return _iban_nationalchecksum_implementation_fr($iban,$mode);
 }
