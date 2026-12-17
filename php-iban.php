@@ -5,7 +5,7 @@
 # Global flag by request
 $__disable_iiban_gmp_extension=false;
 
-# Verify an IBAN number.
+# Verify an IBAN.
 #  If $machine_format_only, do not tolerate unclean (eg. spaces, dashes, leading 'IBAN ' or 'IIBAN ', lower case) input.
 #  (Otherwise, input can be printed 'IIBAN xx xx xx...' or 'IBAN xx xx xx...' or machine 'xxxxx' format.)
 #  Returns true or false.
@@ -306,13 +306,13 @@ function iban_country_get_branchid_stop_offset($iban_country) {
 }
 
 # Get the BBAN (national) checksum start offset for an IBAN country
-#  Returns '' when (often) not present)
+#  (Returns '' when not present, which is often)
 function iban_country_get_nationalchecksum_start_offset($iban_country) {
  return _iban_country_get_info($iban_country,'bban_checksum_start_offset');
 }
 
 # Get the BBAN (national) checksum stop offset for an IBAN country
-#  Returns '' when (often) not present)
+#  (Returns '' when not present, which is often)
 function iban_country_get_nationalchecksum_stop_offset($iban_country) {
  return _iban_country_get_info($iban_country,'bban_checksum_stop_offset');
 }
@@ -377,13 +377,12 @@ function iban_countries() {
 }
 
 # Get the membership of an IBAN country
-# (Note: Possible Values eu_member, efta_member, other_member, non_member)
+# (Note: Possible values eu_member, efta_member, cefta_member, bceao_member, beac_member, other_member, non_member)
 function iban_country_get_membership($iban_country) {
  return _iban_country_get_info($iban_country,'membership');
 }
 
-# Get the membership of an IBAN country
-# (Note: Possible Values eu_member, efta_member, other_member, non_member)
+# Is the IBAN country a member of the European Union?
 function iban_country_get_is_eu_member($iban_country) {
  return (iban_country_get_membership($iban_country) === 'eu_member');
 }
@@ -800,7 +799,7 @@ function _iban_nationalchecksum_implementation_dj($iban,$mode) {
  return _iban_nationalchecksum_implementation_fr($iban,$mode);
 }
 
-# Implement the national checksum for an Equitorial Guinea (GQ) IBAN
+# Implement the national checksum for an Equatorial Guinea (GQ) IBAN
 function _iban_nationalchecksum_implementation_gq($iban,$mode) {
  return _iban_nationalchecksum_implementation_fr($iban,$mode);
 }
@@ -1107,7 +1106,7 @@ function _iso7064_mod11_10($input) {
  return (string)((11 - $p) % 10);
 }
 
-# Implement the national checksum for an Montenegro (ME) IBAN
+# Implement the national checksum for a Montenegro (ME) IBAN
 #  (NOTE: Reverse engineered)
 function _iban_nationalchecksum_implementation_me($iban,$mode) {
  return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
@@ -1146,7 +1145,7 @@ function _iban_nationalchecksum_implementation_hu_helper($digits) {
  return (string)((10 - ($sum % 10)) % 10);
 }
 
-# Implement the national checksum for an Macedonia (MK) IBAN
+# Implement the national checksum for a North Macedonia (MK) IBAN
 #  (NOTE: Reverse engineered)
 function _iban_nationalchecksum_implementation_mk($iban,$mode) {
  return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
@@ -1157,19 +1156,19 @@ function _iban_nationalchecksum_implementation_mk($iban,$mode) {
 #  numbers that do not pass it (it already never applied to 'INGB'), so a failed
 #  elfproef does not mean the IBAN is wrong. The IBAN MOD 97-10 checksum is the only check.
 
-# Implement the national checksum for an Portugal (PT) IBAN
+# Implement the national checksum for a Portugal (PT) IBAN
 #  (NOTE: Reverse engineered)
 function _iban_nationalchecksum_implementation_pt($iban,$mode) {
  return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
 }
 
-# Implement the national checksum for an Serbia (RS) IBAN
+# Implement the national checksum for a Serbia (RS) IBAN
 #  (NOTE: Reverse engineered)
 function _iban_nationalchecksum_implementation_rs($iban,$mode) {
  return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
 }
 
-# Implement the national checksum for an Slovenia (SI) IBAN
+# Implement the national checksum for a Slovenia (SI) IBAN
 #  (NOTE: Reverse engineered)
 function _iban_nationalchecksum_implementation_si($iban,$mode) {
  return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
@@ -1219,7 +1218,7 @@ function _iban_nationalchecksum_implementation_cz_helper($digits,$weights) {
  return (string)$checkdigit;
 }
 
-# Implement the national checksum for Slovak Republic (SK) IBAN
+# Implement the national checksum for a Slovakia (SK) IBAN
 #  Same account number structure and check digits as the Czech Republic (CZ).
 #  (Source: https://www.nbs.sk/_img/Documents/_Legislativa/_Vestnik/OPAT8-09.pdf)
 function _iban_nationalchecksum_implementation_sk($iban,$mode) {
@@ -1276,7 +1275,7 @@ function _iban_nationalchecksum_implementation_st($iban,$mode) {
  return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
 }
 
-# Implement the national checksum for an Timor-Lest (TL) IBAN
+# Implement the national checksum for a Timor-Leste (TL) IBAN
 #  (NOTE: Reverse engineered, but works on 2 different IBAN from official sources)
 function _iban_nationalchecksum_implementation_tl($iban,$mode) {
  return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
@@ -1420,7 +1419,7 @@ function _iban_nationalchecksum_implementation_sm($iban,$mode) {
 #  on odd positions (1st, 3rd, ...) with the odd table below, on even positions it keeps its value.
 #  The CIN is the letter of (sum mod 26), A=0 ... Z=25.
 # (Credit: Translated by Francesco Zanoni from http://community.visual-basic.it/lucianob/archive/2004/12/26/2464.aspx, since simplified)
-# (Source: European Commettee of Banking Standards' Register of European Account Numbers (TR201 V3.23 — FEBRUARY 2007), 
+# (Source: European Committee for Banking Standards' Register of European Account Numbers (TR201 V3.23 — FEBRUARY 2007), 
 #          available at URL http://www.cnb.cz/cs/platebni_styk/iban/download/TR201.pdf)
 function _italian($input)
 {
