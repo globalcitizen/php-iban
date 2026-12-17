@@ -705,14 +705,12 @@ function _iban_nationalchecksum_implementation_dz($iban,$mode) {
 # Implement the national checksum for a Spanish (ES) IBAN
 #  (Credit: @dem3trio, adapted from code on Spanish Wikipedia at https://es.wikipedia.org/wiki/C%C3%B3digo_cuenta_cliente)
 function _iban_nationalchecksum_implementation_es($iban,$mode) {
- # extract appropriate substrings
- $bankprefix = iban_get_bank_part($iban) . iban_get_branch_part($iban);
- $account = iban_get_account_part($iban);
- $account_less_checksum = substr($account,2);
- # first we calculate the initial checksum digit, which is MOD11 of the bank prefix with '00' prepended
- $expected_nationalchecksum  = _iban_nationalchecksum_implementation_es_mod11_helper("00".$bankprefix);
- # then we append the second digit, which is MOD11 of the account
- $expected_nationalchecksum .= _iban_nationalchecksum_implementation_es_mod11_helper($account_less_checksum);
+ # the BBAN is the bank code (4 digits), branch code (4), the 2 check digits and the account number (10)
+ $bban = iban_get_bban_part($iban);
+ # first we calculate the initial checksum digit, which is MOD11 of the bank and branch code with '00' prepended
+ $expected_nationalchecksum  = _iban_nationalchecksum_implementation_es_mod11_helper('00' . substr($bban,0,8));
+ # then we append the second digit, which is MOD11 of the account number
+ $expected_nationalchecksum .= _iban_nationalchecksum_implementation_es_mod11_helper(substr($bban,10));
  return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
