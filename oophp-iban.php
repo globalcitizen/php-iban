@@ -1,13 +1,14 @@
 <?php
 namespace PHP_IBAN;
 
+require_once(__DIR__ . '/php-iban.php'); # load the procedural codebase
+
 # OO wrapper for 'php-iban.php'
 Class IBAN {
 
  public $iban;
 
  function __construct($iban = '') {
-  require_once(__DIR__ . '/php-iban.php'); # load the procedural codebase
   $this->iban = $iban;
  }
 

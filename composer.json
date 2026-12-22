@@ -7,8 +7,8 @@
     },
     "autoload": {
         "files": [
-            "oophp-iban.php",
-            "php-iban.php"
+            "php-iban.php",
+            "oophp-iban.php"
         ]
     }
 }
