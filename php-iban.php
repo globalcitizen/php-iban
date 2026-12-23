@@ -999,8 +999,8 @@ function _iban_nationalchecksum_implementation_me($iban,$mode) {
 #  (Source: MNB rendelet 35/2017. (XII. 14.); ECBS TR201 v3.23, chapter Hungary)
 function _iban_nationalchecksum_implementation_hu($iban,$mode) {
  $bban = iban_get_bban_part($iban);
- $expected_bank_checkdigit = _iban_nationalchecksum_implementation_hu_helper(substr($bban,0,7));
- $expected_account_checkdigit = _iban_nationalchecksum_implementation_hu_helper(substr($bban,8,15));
+ $expected_bank_checkdigit = _iban_weighted_mod10(substr($bban,0,7),array(9,7,3,1));
+ $expected_account_checkdigit = _iban_weighted_mod10(substr($bban,8,15),array(9,7,3,1));
  if($mode==='find') {
   return $expected_bank_checkdigit . ' and ' . $expected_account_checkdigit;
  }
@@ -1012,11 +1012,6 @@ function _iban_nationalchecksum_implementation_hu($iban,$mode) {
  elseif($mode==='verify') {
   return ($bban[7] === $expected_bank_checkdigit && $bban[23] === $expected_account_checkdigit);
  }
-}
-
-# Calculate a Hungarian MOD 10 check digit (weights 9,7,3,1 repeated)
-function _iban_nationalchecksum_implementation_hu_helper($digits) {
- return _iban_weighted_mod10($digits,array(9,7,3,1));
 }
 
 # Implement the national checksum for a North Macedonia (MK) IBAN
