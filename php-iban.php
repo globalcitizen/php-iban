@@ -611,6 +611,12 @@ function _iban_weighted_mod10($digits,$weights) {
  return (string)((10 - (_iban_weighted_sum($digits,$weights) % 10)) % 10);
 }
 
+# Internal function to calculate a RIB key (clé RIB), as used in France and Algeria
+#  97 - mod97( $digits . '00' ), as a 2 character string from '01' to '97'
+function _iban_rib_key($digits) {
+ return str_pad(97 - iban_mod97_10_checksum($digits . '00'),2,'0',STR_PAD_LEFT);
+}
+
 # Implement the national checksum for an Albania (AL) IBAN
 #  The 8th digit of the BBAN is a MOD 10 check digit over the bank and branch code
 #  (weights 9,7,3,1,9,7,3): (10 - (sum mod 10)) mod 10
@@ -654,8 +660,7 @@ function _iban_nationalchecksum_implementation_dz($iban,$mode) {
  $bban = iban_get_bban_part($iban);
  # branch code (5 digits) and account number (10 digits), without the bank code and the key
  $branch_and_account = substr($bban,3,15);
- $expected_nationalchecksum = 97 - iban_mod97_10_checksum($branch_and_account . '00');
- $expected_nationalchecksum = str_pad($expected_nationalchecksum, 2, '0', STR_PAD_LEFT);
+ $expected_nationalchecksum = _iban_rib_key($branch_and_account);
  return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
@@ -853,8 +858,7 @@ function _iban_nationalchecksum_implementation_fr($iban,$mode) {
  # actual implementation: 97 - mod97( bank code "Code banque" . branch code "Code guichet" . account number "Numéro de compte" . '00' )
  #  The account number has 11 characters in France and 12 digits in UEMOA countries.
  #  With 11 characters this is the usual 97 - mod97( (89 x bank) + (15 x branch) + (3 x account) ).
- $expected_nationalchecksum = 97 - iban_mod97_10_checksum(substr($bban_numeric_form,0,-2) . '00');
- $expected_nationalchecksum = str_pad($expected_nationalchecksum, 2, '0', STR_PAD_LEFT);
+ $expected_nationalchecksum = _iban_rib_key(substr($bban_numeric_form,0,-2));
  return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
