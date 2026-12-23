@@ -1077,12 +1077,12 @@ function _iban_nationalchecksum_implementation_cz($iban,$mode) {
  $base = substr($bban,10,10);
  $expected_prefix_checkdigit = _iban_nationalchecksum_implementation_cz_helper(substr($prefix,0,5),array(10,5,8,4,2));
  $expected_base_checkdigit = _iban_nationalchecksum_implementation_cz_helper(substr($base,0,9),array(6,3,7,9,10,5,8,4,2));
+ # no valid check digit exists for this account number ('find' returns '', like for Norway)
+ if($expected_prefix_checkdigit === '' || $expected_base_checkdigit === '') {
+  return ($mode==='verify') ? false : '';
+ }
  if($mode==='find') {
   return $expected_prefix_checkdigit . ' and ' . $expected_base_checkdigit;
- }
- # no valid check digit exists for this account number
- if($expected_prefix_checkdigit === '' || $expected_base_checkdigit === '') {
-  return ($mode==='set') ? '' : false;
  }
  if($mode==='set') {
   $bban[9] = $expected_prefix_checkdigit;
