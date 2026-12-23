@@ -676,15 +676,6 @@ function _iban_nationalchecksum_implementation_es($iban,$mode) {
  return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
-# Helper function for the France (FR) BBAN national checksum implementation
-#  (Credit: @gaetan-be)
-function _iban_nationalchecksum_implementation_fr_letters2numbers_helper($bban) {
- # only digits and letters can be converted
- if(!preg_match('/^[0-9A-Za-z]*$/',$bban)) { return null; }
- # A-I => 1-9, J-R => 1-9, S-Z => 2-9
- return strtr(strtoupper($bban),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','12345678912345678923456789');
-}
-
 # Implement the national checksum for an Estonia (EE) IBAN
 #  The last digit of the domestic account number is a check digit, method 7-3-1
 #  from the right: (10 - (sum mod 10)) mod 10
@@ -851,10 +842,9 @@ function _iban_nationalchecksum_implementation_mc($iban,$mode) {
 function _iban_nationalchecksum_implementation_fr($iban,$mode) {
  # first, extract the BBAN
  $bban = iban_get_bban_part($iban);
- # convert to numeric form
- $bban_numeric_form = _iban_nationalchecksum_implementation_fr_letters2numbers_helper($bban);
- # null for a character other than a digit or letter (the BBAN format check already rules this out)
- if(is_null($bban_numeric_form)) { return ''; }
+ # convert to numeric form: A-I => 1-9, J-R => 1-9, S-Z => 2-9
+ #  (the BBAN format is checked before, so there are only digits and upper case letters)
+ $bban_numeric_form = strtr($bban,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','12345678912345678923456789');
  # actual implementation: 97 - mod97( bank code "Code banque" . branch code "Code guichet" . account number "Numéro de compte" . '00' )
  #  The account number has 11 characters in France and 12 digits in UEMOA countries.
  #  With 11 characters this is the usual 97 - mod97( (89 x bank) + (15 x branch) + (3 x account) ).
