@@ -591,18 +591,32 @@ function _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum) {
  return (iban_get_nationalchecksum_part($iban) === $expected_nationalchecksum);
 }
 
+# Internal function to calculate a weighted sum of digits
+#  Every digit of $digits is multiplied by its weight in $weights. When there are more
+#  digits than weights, the weights are repeated (weights 9,7,3,1 give 9,7,3,1,9,7,3,1,...).
+function _iban_weighted_sum($digits,$weights) {
+ $sum = 0;
+ $count = count($weights);
+ $length = strlen($digits);
+ for($i=0;$i<$length;$i++) {
+  $sum += $digits[$i] * $weights[$i % $count];
+ }
+ return $sum;
+}
+
+# Internal function to calculate a MOD 10 check digit over weighted digits
+#  The check digit makes the weighted sum a multiple of 10: (10 - (sum mod 10)) mod 10
+#  Returns a 1 character string '0'-'9'.
+function _iban_weighted_mod10($digits,$weights) {
+ return (string)((10 - (_iban_weighted_sum($digits,$weights) % 10)) % 10);
+}
+
 # Implement the national checksum for an Albania (AL) IBAN
 #  The 8th digit of the BBAN is a MOD 10 check digit over the bank and branch code
 #  (weights 9,7,3,1,9,7,3): (10 - (sum mod 10)) mod 10
 #  (Source: Bank of Albania, Regulation no. 42 of 16.07.2008 and Regulation no. 26 of 04.05.2022)
 function _iban_nationalchecksum_implementation_al($iban,$mode) {
- $bban = iban_get_bban_part($iban);
- $weights = array(9,7,3,1,9,7,3);
- $sum = 0;
- for($i=0;$i<7;$i++) {
-  $sum += $bban[$i] * $weights[$i];
- }
- $expected_nationalchecksum = (string)((10 - ($sum % 10)) % 10);
+ $expected_nationalchecksum = _iban_weighted_mod10(substr(iban_get_bban_part($iban),0,7),array(9,7,3,1));
  return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
@@ -625,12 +639,7 @@ function _iban_nationalchecksum_implementation_be($iban,$mode) {
 #  11 - (weighted sum mod 11), where 11 becomes 0 and 10 becomes 1.
 #  (Credit: @dem3trio, code lifted from Spanish Wikipedia at https://es.wikipedia.org/wiki/C%C3%B3digo_cuenta_cliente)
 function _iban_nationalchecksum_implementation_es_mod11_helper($numero) {
- $cifras = array(1,2,4,8,5,10,9,7,3,6);
- $chequeo = 0;
- for($i=0; $i<10; $i++) {
-  $chequeo += $numero[$i] * $cifras[$i];
- }
- $chequeo = 11 - ($chequeo % 11);
+ $chequeo = 11 - (_iban_weighted_sum($numero,array(1,2,4,8,5,10,9,7,3,6)) % 11);
  if($chequeo === 11) { $chequeo = 0; }
  if($chequeo === 10) { $chequeo = 1; }
  return (string)$chequeo;
@@ -678,12 +687,7 @@ function _iban_nationalchecksum_implementation_fr_letters2numbers_helper($bban) 
 function _iban_nationalchecksum_implementation_ee($iban,$mode) {
  # the account number without its check digit, read from the right
  $account = strrev(substr(iban_get_account_part($iban),0,-1));
- $weights = array(7,3,1);
- $sum = 0;
- for($i=0;$i<strlen($account);$i++) {
-  $sum += $account[$i] * $weights[$i % 3];
- }
- $expected_nationalchecksum = (string)((10 - ($sum % 10)) % 10);
+ $expected_nationalchecksum = _iban_weighted_mod10($account,array(7,3,1));
  return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
@@ -718,13 +722,8 @@ function _iban_nationalchecksum_implementation_km($iban,$mode) {
 #  where a remainder of 10 gives check digit 1.
 #  (Source: BCCR, "Estándar físico - Compensación y Liquidación de Cheques", 2017)
 function _iban_nationalchecksum_implementation_cr($iban,$mode) {
- $bban = iban_get_bban_part($iban);
- $weights = array(1,2,3,4,5,6,7,8,9,1,2,3,4,5,6,7);
- $sum = 0;
- for($i=0;$i<16;$i++) {
-  $sum += $bban[$i+1] * $weights[$i];
- }
- $expected_nationalchecksum = $sum % 11;
+ # the 16 digits after the fixed '0', with the weights 1..9 repeated
+ $expected_nationalchecksum = _iban_weighted_sum(substr(iban_get_bban_part($iban),1,16),array(1,2,3,4,5,6,7,8,9)) % 11;
  $expected_nationalchecksum = (string)(($expected_nationalchecksum === 10) ? 1 : $expected_nationalchecksum);
  return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
@@ -874,11 +873,8 @@ function _iban_nationalchecksum_implementation_ru($iban,$mode) {
  $prefix = (substr($bik,6,3) === '000') ? '0' . substr($bik,4,2) : substr($bik,6,3);
  # calculate with a 0 in place of the control key
  $number = $prefix . substr($account,0,8) . '0' . substr($account,9);
- $weights = array(7,1,3);
- $sum = 0;
- for($i=0;$i<strlen($number);$i++) {
-  $sum += ($number[$i] * $weights[$i % 3]) % 10;
- }
+ # the key makes the weighted sum a multiple of 10 (the weight of the key itself is 3)
+ $sum = _iban_weighted_sum($number,array(7,1,3));
  $expected_nationalchecksum = (string)((($sum % 10) * 3) % 10);
  return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
@@ -929,15 +925,7 @@ function _iban_nationalchecksum_implementation_tg($iban,$mode) {
 #  that would need check digit 10 are not issued, so they are invalid.
 #  (Source: Bits AS, Norwegian standard for bank account numbers)
 function _iban_nationalchecksum_implementation_no($iban,$mode) {
- # first, extract the BBAN
- $bban = iban_get_bban_part($iban);
- # factor table
- $factors = array(5,4,3,2,7,6,5,4,3,2);
- # calculate checksum
- $total = 0;
- for($i=0;$i<10;$i++) {
-  $total += $bban[$i] * $factors[$i];
- }
+ $total = _iban_weighted_sum(substr(iban_get_bban_part($iban),0,10),array(5,4,3,2,7,6,5,4,3,2));
  $expected_nationalchecksum = (11 - ($total % 11)) % 11;
  # a check digit of 10 does not exist: such account numbers are invalid
  $expected_nationalchecksum = ($expected_nationalchecksum === 10) ? '' : (string)$expected_nationalchecksum;
@@ -1024,12 +1012,7 @@ function _iban_nationalchecksum_implementation_hu($iban,$mode) {
 
 # Calculate a Hungarian MOD 10 check digit (weights 9,7,3,1 repeated)
 function _iban_nationalchecksum_implementation_hu_helper($digits) {
- $weights = array(9,7,3,1);
- $sum = 0;
- for($i=0;$i<strlen($digits);$i++) {
-  $sum += $digits[$i] * $weights[$i % 4];
- }
- return (string)((10 - ($sum % 10)) % 10);
+ return _iban_weighted_mod10($digits,array(9,7,3,1));
 }
 
 # Implement the national checksum for a North Macedonia (MK) IBAN
@@ -1098,11 +1081,7 @@ function _iban_nationalchecksum_implementation_cz($iban,$mode) {
 # Calculate a Czech/Slovak MOD 11 check digit (the weight of the check digit itself is 1)
 #  Returns '' (empty string) when the check digit would be 10, which is not allowed.
 function _iban_nationalchecksum_implementation_cz_helper($digits,$weights) {
- $sum = 0;
- for($i=0;$i<strlen($digits);$i++) {
-  $sum += $digits[$i] * $weights[$i];
- }
- $checkdigit = (11 - ($sum % 11)) % 11;
+ $checkdigit = (11 - (_iban_weighted_sum($digits,$weights) % 11)) % 11;
  if($checkdigit === 10) { return ''; }
  return (string)$checkdigit;
 }
@@ -1175,13 +1154,7 @@ function _iban_nationalchecksum_implementation_tl($iban,$mode) {
 #  over the first 7 digits (weights 3,9,7,1,3,9,7): (10 - (sum mod 10)) mod 10
 #  (Source: NBP, Dziennik Urzędowy NBP 2025 poz. 29; ECBS TR201 v3.23, chapter Poland)
 function _iban_nationalchecksum_implementation_pl($iban,$mode) {
- $bban = iban_get_bban_part($iban);
- $weights = array(3,9,7,1,3,9,7);
- $sum = 0;
- for($i=0;$i<7;$i++) {
-  $sum += $bban[$i] * $weights[$i];
- }
- $expected_nationalchecksum = (string)((10 - ($sum % 10)) % 10);
+ $expected_nationalchecksum = _iban_weighted_mod10(substr(iban_get_bban_part($iban),0,7),array(3,9,7,1));
  return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
@@ -1227,12 +1200,7 @@ function _iban_nationalchecksum_implementation_it($iban,$mode) {
 #  (Source: ECBS TR201 v3.23, chapter Iceland)
 function _iban_nationalchecksum_implementation_is($iban,$mode) {
  $kennitala = substr(iban_get_bban_part($iban),-10);
- $weights = array(3,2,7,6,5,4,3,2);
- $sum = 0;
- for($i=0;$i<8;$i++) {
-  $sum += $kennitala[$i] * $weights[$i];
- }
- $expected_nationalchecksum = (11 - ($sum % 11)) % 11;
+ $expected_nationalchecksum = (11 - (_iban_weighted_sum(substr($kennitala,0,8),array(3,2,7,6,5,4,3,2)) % 11)) % 11;
  # a kennitala that would need check digit 10 does not exist
  $expected_nationalchecksum = ($expected_nationalchecksum === 10) ? '' : (string)$expected_nationalchecksum;
  return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
