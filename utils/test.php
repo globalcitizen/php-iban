@@ -141,8 +141,8 @@ foreach($_iban_registry as $country) {
  }
  # also check 'verify' codepath
  $result = iban_verify_nationalchecksum($iban);
- if($result!='') {
-  if($result!=true) {
+ if($result!=='') {
+  if($result!==true) {
    print "    (ERROR: iban_verify_nationalchecksum($iban) did not validate!)\n";
    exit(1);
   }
