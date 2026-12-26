@@ -571,6 +571,19 @@ function iban_set_nationalchecksum($iban) {
  return $result;
 }
 
+# Internal function to return the result of a national checksum implementation
+#  $expected_nationalchecksum = the correct national checksum as a string, or '' when
+#  no valid national checksum exists for this IBAN (for example a Norwegian account
+#  number that would need check digit 10)
+#  In 'find' mode the expected national checksum is returned, in 'set' mode the IBAN with
+#  the national checksum corrected ('' if none exists), and in 'verify' mode true or false.
+function _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum) {
+ if($mode === 'find') { return $expected_nationalchecksum; }
+ if($expected_nationalchecksum === '') { return ($mode === 'set') ? '' : false; }
+ if($mode === 'set') { return _iban_nationalchecksum_set($iban,$expected_nationalchecksum); }
+ return (iban_get_nationalchecksum_part($iban) === $expected_nationalchecksum);
+}
+
 # Internal function to overwrite the national checksum portion of an IBAN
 function _iban_nationalchecksum_set($iban,$nationalchecksum) {
  $iban = iban_to_machine_format($iban);
@@ -637,44 +650,27 @@ function _iso7064_mod97_10($str) {
 #  (Source: Bank of Albania, Regulation no. 42 of 16.07.2008 and Regulation no. 26 of 04.05.2022)
 function _iban_nationalchecksum_implementation_al($iban,$mode) {
  $bban = iban_get_bban_part($iban);
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
  $weights = array(9,7,3,1,9,7,3);
  $sum = 0;
  for($i=0;$i<7;$i++) {
   $sum += $bban[$i] * $weights[$i];
  }
  $expected_nationalchecksum = (string)((10 - ($sum % 10)) % 10);
- if($mode==='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode==='set') {
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode==='verify') {
-  return ($nationalchecksum === $expected_nationalchecksum);
- }
+ return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
 # Implement the national checksum for a Belgium (BE) IBAN
 #  (Credit: @gaetan-be, fixed by @Olympic1)
 function _iban_nationalchecksum_implementation_be($iban,$mode) {
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
  $bban = iban_get_bban_part($iban);
- $bban_less_checksum = substr($bban, 0, -strlen($nationalchecksum));
+ # the BBAN without its 2 check digits
+ $bban_less_checksum = substr($bban,0,-2);
  $expected_nationalchecksum = iban_mod97_10_checksum($bban_less_checksum);
  # a remainder of 0 is written as 97
  if($expected_nationalchecksum === 0) { $expected_nationalchecksum = 97; }
  # always two digits, keeping any leading zero
  $expected_nationalchecksum = str_pad($expected_nationalchecksum,2,'0',STR_PAD_LEFT);
- if($mode==='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode==='set') {
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode==='verify') {
-  return ($nationalchecksum === $expected_nationalchecksum);
- }
+ return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
 # MOD11 helper function for the Spanish (ES) IBAN national checksum implementation
@@ -698,22 +694,12 @@ function _iban_nationalchecksum_implementation_es_mod11_helper($numero) {
 #  97 - mod97( branch . account . '00' )
 #  (Source: Bank of Algeria, Instruction n°06-2004, which replaces Instruction n°62-94)
 function _iban_nationalchecksum_implementation_dz($iban,$mode) {
- if($mode != 'set' && $mode != 'find' && $mode != 'verify') { return ''; } # blank value on return to distinguish from correct execution
  $bban = iban_get_bban_part($iban);
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
  # branch code (5 digits) and account number (10 digits), without the bank code and the key
  $branch_and_account = substr($bban,3,15);
  $expected_nationalchecksum = 97 - iban_mod97_10_checksum($branch_and_account . '00');
  $expected_nationalchecksum = str_pad($expected_nationalchecksum, 2, '0', STR_PAD_LEFT);
- if($mode=='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode=='set') {
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode=='verify') {
-  return ($nationalchecksum == $expected_nationalchecksum);
- }
+ return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
 # Implement the national checksum for a Spanish (ES) IBAN
@@ -721,22 +707,13 @@ function _iban_nationalchecksum_implementation_dz($iban,$mode) {
 function _iban_nationalchecksum_implementation_es($iban,$mode) {
  # extract appropriate substrings
  $bankprefix = iban_get_bank_part($iban) . iban_get_branch_part($iban);
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
  $account = iban_get_account_part($iban);
  $account_less_checksum = substr($account,2);
  # first we calculate the initial checksum digit, which is MOD11 of the bank prefix with '00' prepended
  $expected_nationalchecksum  = _iban_nationalchecksum_implementation_es_mod11_helper("00".$bankprefix);
  # then we append the second digit, which is MOD11 of the account
  $expected_nationalchecksum .= _iban_nationalchecksum_implementation_es_mod11_helper($account_less_checksum);
- if($mode==='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode==='set') {
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode==='verify') {
-  return ($nationalchecksum === $expected_nationalchecksum);
- }
+ return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
 # Helper function for the France (FR) BBAN national checksum implementation
@@ -753,7 +730,6 @@ function _iban_nationalchecksum_implementation_fr_letters2numbers_helper($bban) 
 #  from the right: (10 - (sum mod 10)) mod 10
 #  (Source: Eesti Pangaliit, "Siseriiklik kontonumber"; ECBS TR201 v3.23, chapter Estonia)
 function _iban_nationalchecksum_implementation_ee($iban,$mode) {
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
  # the account number without its check digit, read from the right
  $account = strrev(substr(iban_get_account_part($iban),0,-1));
  $weights = array(7,3,1);
@@ -762,15 +738,7 @@ function _iban_nationalchecksum_implementation_ee($iban,$mode) {
   $sum += $account[$i] * $weights[$i % 3];
  }
  $expected_nationalchecksum = (string)((10 - ($sum % 10)) % 10);
- if($mode==='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode==='set') {
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode==='verify') {
-  return ($nationalchecksum === $expected_nationalchecksum);
- }
+ return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
 # NOTE: Worryingly at least one domestic number found within CF online is
@@ -815,7 +783,6 @@ function _iban_nationalchecksum_implementation_km($iban,$mode) {
 #  (Source: BCCR, "Estándar físico - Compensación y Liquidación de Cheques", 2017)
 function _iban_nationalchecksum_implementation_cr($iban,$mode) {
  $bban = iban_get_bban_part($iban);
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
  $weights = array(1,2,3,4,5,6,7,8,9,1,2,3,4,5,6,7);
  $sum = 0;
  for($i=0;$i<16;$i++) {
@@ -823,15 +790,7 @@ function _iban_nationalchecksum_implementation_cr($iban,$mode) {
  }
  $expected_nationalchecksum = $sum % 11;
  $expected_nationalchecksum = (string)(($expected_nationalchecksum === 10) ? 1 : $expected_nationalchecksum);
- if($mode==='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode==='set') {
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode==='verify') {
-  return ($nationalchecksum === $expected_nationalchecksum);
- }
+ return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
 # Implement the national checksum for a Congo (CG) IBAN
@@ -961,16 +920,7 @@ function _iban_nationalchecksum_implementation_fr($iban,$mode) {
  #  With 11 characters this is the usual 97 - mod97( (89 x bank) + (15 x branch) + (3 x account) ).
  $expected_nationalchecksum = 97 - iban_mod97_10_checksum(substr($bban_numeric_form,0,-2) . '00');
  $expected_nationalchecksum = str_pad($expected_nationalchecksum, 2, '0', STR_PAD_LEFT);
- # return
- if($mode==='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode==='set') {
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode==='verify') {
-  return (iban_get_nationalchecksum_part($iban) == $expected_nationalchecksum);
- }
+ return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
 # Implement the national checksum for a Russia (RU) IBAN
@@ -983,7 +933,6 @@ function _iban_nationalchecksum_implementation_ru($iban,$mode) {
  $bban = iban_get_bban_part($iban);
  $bik = substr($bban,0,9);
  $account = substr($bban,9,20);
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
  # the control key is only defined for numeric account numbers
  if(!preg_match('/^\d{20}$/',$account)) { return ''; }
  $prefix = (substr($bik,6,3) === '000') ? '0' . substr($bik,4,2) : substr($bik,6,3);
@@ -995,15 +944,7 @@ function _iban_nationalchecksum_implementation_ru($iban,$mode) {
   $sum += ($number[$i] * $weights[$i % 3]) % 10;
  }
  $expected_nationalchecksum = (string)((($sum % 10) * 3) % 10);
- if($mode==='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode==='set') {
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode==='verify') {
-  return ($nationalchecksum === $expected_nationalchecksum);
- }
+ return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
 # Implement the national checksum for a Benin (BJ) IBAN
@@ -1054,8 +995,6 @@ function _iban_nationalchecksum_implementation_tg($iban,$mode) {
 function _iban_nationalchecksum_implementation_no($iban,$mode) {
  # first, extract the BBAN
  $bban = iban_get_bban_part($iban);
- # existing checksum
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
  # factor table
  $factors = array(5,4,3,2,7,6,5,4,3,2);
  # calculate checksum
@@ -1066,17 +1005,7 @@ function _iban_nationalchecksum_implementation_no($iban,$mode) {
  $expected_nationalchecksum = (11 - ($total % 11)) % 11;
  # a check digit of 10 does not exist: such account numbers are invalid
  $expected_nationalchecksum = ($expected_nationalchecksum === 10) ? '' : (string)$expected_nationalchecksum;
- if($mode === 'find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode === 'set') {
-  if($expected_nationalchecksum === '') { return ''; }
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode === 'verify') {
-  if($expected_nationalchecksum === '') { return false; }
-  return ($nationalchecksum === $expected_nationalchecksum);
- }
+ return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
 # ISO/IEC 7064, MOD 11-2
@@ -1347,19 +1276,10 @@ function _iban_nationalchecksum_implementation_sk($iban,$mode) {
 
 # Implement the national checksum for MOD97-10 countries
 function _iban_nationalchecksum_implementation_mod97_10($iban,$mode) {
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
  $bban = iban_get_bban_part($iban);
  $bban_less_checksum = substr($bban,0,-2);
  $expected_nationalchecksum = _iso7064_mod97_10_generated($bban_less_checksum);
- if($mode==='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode==='set') {
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode==='verify') {
-  return ($nationalchecksum === $expected_nationalchecksum);
- }
+ return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
 # Implement the national checksum for an Angola (AO) IBAN
@@ -1416,22 +1336,13 @@ function _iban_nationalchecksum_implementation_tl($iban,$mode) {
 #  (Source: NBP, Dziennik Urzędowy NBP 2025 poz. 29; ECBS TR201 v3.23, chapter Poland)
 function _iban_nationalchecksum_implementation_pl($iban,$mode) {
  $bban = iban_get_bban_part($iban);
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
  $weights = array(3,9,7,1,3,9,7);
  $sum = 0;
  for($i=0;$i<7;$i++) {
   $sum += $bban[$i] * $weights[$i];
  }
  $expected_nationalchecksum = (string)((10 - ($sum % 10)) % 10);
- if($mode==='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode==='set') {
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode==='verify') {
-  return ($nationalchecksum === $expected_nationalchecksum);
- }
+ return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
 # Luhn Check
@@ -1508,18 +1419,9 @@ function _damm($input) {
 #  (Source: ECBS TR201 v3.23, chapter Finland)
 function _iban_nationalchecksum_implementation_fi($iban,$mode) {
  $bban = iban_get_bban_part($iban);
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
  # the check digit makes the Luhn sum of the whole BBAN a multiple of 10
  $expected_nationalchecksum = (string)((10 - _luhn(substr($bban,0,-1) . '0')) % 10);
- if($mode==='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode==='set') {
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode==='verify') {
-  return ($nationalchecksum === $expected_nationalchecksum);
- }
+ return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
 # Implement the national checksum for an Aland Islands (AX) IBAN
@@ -1530,19 +1432,10 @@ function _iban_nationalchecksum_implementation_ax($iban,$mode) {
 
 # Implement the national checksum for an Italian (IT) IBAN
 function _iban_nationalchecksum_implementation_it($iban,$mode) {
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
  $bban = iban_get_bban_part($iban);
  $bban_less_checksum = substr($bban,1);
  $expected_nationalchecksum = _italian($bban_less_checksum);
- if($mode==='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode==='set') {
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode==='verify') {
-  return ($nationalchecksum === $expected_nationalchecksum);
- }
+ return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
 # Implement the national checksum for an Iceland (IS) IBAN
@@ -1553,7 +1446,6 @@ function _iban_nationalchecksum_implementation_it($iban,$mode) {
 #  (Source: ECBS TR201 v3.23, chapter Iceland)
 function _iban_nationalchecksum_implementation_is($iban,$mode) {
  $kennitala = substr(iban_get_bban_part($iban),-10);
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
  $weights = array(3,2,7,6,5,4,3,2);
  $sum = 0;
  for($i=0;$i<8;$i++) {
@@ -1562,17 +1454,7 @@ function _iban_nationalchecksum_implementation_is($iban,$mode) {
  $expected_nationalchecksum = (11 - ($sum % 11)) % 11;
  # a kennitala that would need check digit 10 does not exist
  $expected_nationalchecksum = ($expected_nationalchecksum === 10) ? '' : (string)$expected_nationalchecksum;
- if($mode==='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode==='set') {
-  if($expected_nationalchecksum === '') { return ''; }
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode==='verify') {
-  if($expected_nationalchecksum === '') { return false; }
-  return ($nationalchecksum === $expected_nationalchecksum);
- }
+ return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
 # Implement the national checksum for a San Marino (SM) IBAN
@@ -1610,8 +1492,8 @@ function _italian($input)
 #    - In 'set' mode, a (possibly) modified version of $iban with the national checksum corrected is returned.
 #    - In 'verify' mode, the checksum within $iban is compared to correctly calculated value, and true or false is returned.
 #  If a national checksum algorithm does not exist or remains unimplemented for this country, or the supplied $iban or $mode is invalid, '' is returned.
-#  (NOTE: We cannot collapse 'verify' mode and implement here via simple string comparison between 'find' mode output and the nationalchecksum part,
-#         because some countries have systems which do not map to this approach, for example the Netherlands has no checksum part yet an algorithm exists)
+#  (NOTE: Most implementations return through _iban_nationalchecksum_result(). Countries with two check digits in
+#         different places of the BBAN, such as Croatia, Hungary and the Czech Republic, handle the modes themselves.)
 function _iban_nationalchecksum_implementation($iban,$mode) {
  if($mode !== 'set' && $mode !== 'find' && $mode !== 'verify') { return ''; } #  blank value on return to distinguish from correct execution
  $iban = iban_to_machine_format($iban);
