@@ -42,6 +42,7 @@ jobs:
           php other-tests.php | tee -a ../out.txt
           php test.php | tee -a ../out.txt
           php ootest.php | tee -a ../out.txt
+          php obfuscation-test.php | tee -a ../out.txt
       - name: No deprecations, warnings or notices
         run: "! grep -E 'Deprecated|Warning|Notice|Strict Standards' out.txt"
 
