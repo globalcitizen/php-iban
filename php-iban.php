@@ -604,6 +604,12 @@ function _iban_weighted_mod10($digits,$weights) {
  return (string)((10 - (_iban_weighted_sum($digits,$weights) % 10)) % 10);
 }
 
+# Internal function to calculate a RIB key (clé RIB), as used in France and Algeria
+#  97 - mod97( $digits . '00' ), as a 2 character string from '01' to '97'
+function _iban_rib_key($digits) {
+ return str_pad(97 - iban_mod97_10_checksum($digits . '00'),2,'0',STR_PAD_LEFT);
+}
+
 # Internal function to overwrite the national checksum portion of an IBAN
 #  (Uses the national checksum offsets in the registry, and returns '' when the country has none)
 function _iban_nationalchecksum_set($iban,$nationalchecksum) {
@@ -708,8 +714,7 @@ function _iban_nationalchecksum_implementation_dz($iban,$mode) {
  $bban = iban_get_bban_part($iban);
  # branch code (5 digits) and account number (10 digits), without the bank code and the key
  $branch_and_account = substr($bban,3,15);
- $expected_nationalchecksum = 97 - iban_mod97_10_checksum($branch_and_account . '00');
- $expected_nationalchecksum = str_pad($expected_nationalchecksum, 2, '0', STR_PAD_LEFT);
+ $expected_nationalchecksum = _iban_rib_key($branch_and_account);
  return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
@@ -723,15 +728,6 @@ function _iban_nationalchecksum_implementation_es($iban,$mode) {
  # then we append the second digit, which is MOD11 of the account number
  $expected_nationalchecksum .= _iban_nationalchecksum_implementation_es_mod11_helper(substr($bban,10));
  return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
-}
-
-# Helper function for the France (FR) BBAN national checksum implementation
-#  (Credit: @gaetan-be)
-function _iban_nationalchecksum_implementation_fr_letters2numbers_helper($bban) {
- # only digits and letters can be converted
- if(!preg_match('/^[0-9A-Za-z]*$/',$bban)) { return null; }
- # A-I => 1-9, J-R => 1-9, S-Z => 2-9
- return strtr(strtoupper($bban),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','12345678912345678923456789');
 }
 
 # Implement the national checksum for an Estonia (EE) IBAN
@@ -900,15 +896,13 @@ function _iban_nationalchecksum_implementation_mc($iban,$mode) {
 function _iban_nationalchecksum_implementation_fr($iban,$mode) {
  # first, extract the BBAN
  $bban = iban_get_bban_part($iban);
- # convert to numeric form
- $bban_numeric_form = _iban_nationalchecksum_implementation_fr_letters2numbers_helper($bban);
- # null for a character other than a digit or letter (the BBAN format check already rules this out)
- if(is_null($bban_numeric_form)) { return ''; }
+ # convert to numeric form: A-I => 1-9, J-R => 1-9, S-Z => 2-9
+ #  (the BBAN format is checked before, so there are only digits and upper case letters)
+ $bban_numeric_form = strtr($bban,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','12345678912345678923456789');
  # actual implementation: 97 - mod97( bank code "Code banque" . branch code "Code guichet" . account number "Numéro de compte" . '00' )
  #  The account number has 11 characters in France and 12 digits in UEMOA countries.
  #  With 11 characters this is the usual 97 - mod97( (89 x bank) + (15 x branch) + (3 x account) ).
- $expected_nationalchecksum = 97 - iban_mod97_10_checksum(substr($bban_numeric_form,0,-2) . '00');
- $expected_nationalchecksum = str_pad($expected_nationalchecksum, 2, '0', STR_PAD_LEFT);
+ $expected_nationalchecksum = _iban_rib_key(substr($bban_numeric_form,0,-2));
  return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
