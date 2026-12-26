@@ -499,12 +499,6 @@ function _iban_load_registry() {
  }
 }
 
-# Get information from the IBAN registry by example IBAN / code combination
-function _iban_get_info($iban,$code) {
- $country = iban_get_country_part($iban);
- return _iban_country_get_info($country,$code);
-}
-
 # Get information from the IBAN registry by country / code combination
 function _iban_country_get_info($country,$code) {
  if(is_null($country) || is_null($code)) { return false; }
@@ -578,57 +572,6 @@ function _iban_nationalchecksum_set($iban,$nationalchecksum) {
  if($offsets === false) { return ''; }
  # replace the national checksum part of the BBAN (which starts after the country code and the IBAN checksum)
  return substr_replace($iban,$nationalchecksum,4+$offsets[0],$offsets[1]-$offsets[0]+1);
-}
-
-# Currently unused but may be useful for Norway. 
-# ISO7064 MOD11-2
-# Adapted from https://gist.github.com/andreCatita/5714353 by Andrew Catita
-function _iso7064_mod112_catita($input) {
- $p = 0;
- for ($i = 0; $i < strlen($input); $i++) {
-  $c = $input[$i];
-  $p = 2 * ($p + $c);
- }
- $p %= 11;
- $result = (12 - $p) % 11;
- if($result === 10) { $result = 'X'; }
- return $result;
-}
-
-# Currently unused but may be useful for Norway. 
-# ISO 7064:1983.MOD 11-2
-# by goseaside@sina.com
-function _iso7064_mod112_goseaside($vString) {
- $sigma = 0;
- $wi = array(1, 2, 4, 8, 5, 10, 9, 7, 3, 6);
- $hash_map = array('1', '0', 'X', '9', '8', '7', '6', '5', '4', '3', '2');
- $i_size = strlen($vString);
- $bModify = '?' == substr($vString, -1);
- $i_size1 = $bModify ? $i_size : $i_size + 1;
- for ($i = 1; $i <= $i_size; $i++) {
-  if($bModify && $i == $i_size) { break; } # the trailing ? is not a digit
-  $i1 = $vString[$i - 1] * 1;
-  $w1 = $wi[($i_size1 - $i) % 10];
-  $sigma += ($i1 * $w1) % 11; 
- }
- if($bModify) return str_replace('?', $hash_map[($sigma % 11)], $vString);
- else return $hash_map[($sigma % 11)];
-}
-
-# ISO7064 MOD97-10 (Bosnia, etc.)
-# (Credit: Adapted from https://github.com/stvkoch/ISO7064-Mod-97-10/blob/master/ISO7064Mod97_10.php)
-function _iso7064_mod97_10($str) {
- $ai=1;
- $ch = ord($str[strlen($str)-1]) - 48;
- if($ch < 0 || $ch > 9) return false;
- $check=$ch;
- for($i=strlen($str)-2;$i>=0;$i--) {
-  $ch = ord($str[$i]) - 48;
-  if ($ch < 0 || $ch > 9) return false;
-  $ai=($ai*10)%97;
-  $check+= ($ai * ((int)$ch));
- }
- return (98-($check%97));
 }
 
 # Implement the national checksum for an Albania (AL) IBAN
@@ -1079,94 +1022,6 @@ function _iban_nationalchecksum_implementation_no($iban,$mode) {
  }
 }
 
-# ISO/IEC 7064, MOD 11-2
-# @param $input string Must contain only characters ('0123456789').
-# @output A 1 character string containing '0123456789X',
-#         or '' (empty string) on failure due to bad input.
-# (Credit: php-iso7064 @ https://github.com/globalcitizen/php-iso7064)
-function _iso7064_mod11_2($input) {
- $input = strtoupper($input); # normalize
- if(!preg_match('/^[0123456789]+$/',$input)) { return ''; } # bad input
- $modulus       = 11;
- $radix         = 2;
- $output_values = '0123456789X';
- $p             = 0;
- for($i=0; $i<strlen($input); $i++) {
-  $val = strpos($output_values,substr($input,$i,1));
-  if($val < 0) { return ''; } # illegal character encountered
-  $p = (($p + $val) * $radix) % $modulus;
- }
- $checksum = ($modulus - $p + 1) % $modulus;
- return substr($output_values,$checksum,1);
-}
-
-# Implement the national checksum systems based on ISO7064 MOD11-2 Algorithm
-function _iban_nationalchecksum_implementation_iso7064_mod11_2($iban,$mode,$drop_at_front=0,$drop_at_end=1) {
- # first, extract the BBAN
- $bban = iban_get_bban_part($iban);
- # get the current and computed checksum
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
- # drop characters from the front and end of the BBAN as requested
- $bban_less_checksum = substr($bban,$drop_at_front,strlen($bban)-$drop_at_end);
- # calculate expected checksum
- $expected_nationalchecksum = _iso7064_mod11_2($bban_less_checksum);
- # return
- if($mode==='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode==='set') {
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode==='verify') {
-  return ($nationalchecksum === $expected_nationalchecksum);
- }
-}
-
-# Implement the national checksum systems based on Damm Algorithm
-function _iban_nationalchecksum_implementation_damm($iban,$mode) {
- # first, extract the BBAN
- $bban = iban_get_bban_part($iban);
- # get the current and computed checksum
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
- # drop trailing checksum characters
- $bban_less_checksum = substr($bban,0,strlen($bban)-strlen($nationalchecksum));
- # calculate expected checksum
- $expected_nationalchecksum = (string)_damm($bban_less_checksum);
- # return
- if($mode==='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode==='set') {
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode==='verify') {
-  return ($nationalchecksum === $expected_nationalchecksum);
- }
-}
-
-# Implement the national checksum systems based on Verhoeff Algorithm
-function _iban_nationalchecksum_implementation_verhoeff($iban,$mode,$strip_length_end,$strip_length_front=0) {
- # first, extract the BBAN
- $bban = iban_get_bban_part($iban);
- # if necessary, drop this many leading characters
- $bban = substr($bban,$strip_length_front);
- # drop the trailing checksum digit
- $bban_less_checksum = substr($bban,0,strlen($bban)-$strip_length_end);
- # get the current and computed checksum
- $nationalchecksum = iban_get_nationalchecksum_part($iban);
- $expected_nationalchecksum = (string)_verhoeff($bban_less_checksum);
- # return
- if($mode==='find') {
-  return $expected_nationalchecksum;
- }
- elseif($mode==='set') {
-  return _iban_nationalchecksum_set($iban,$expected_nationalchecksum);
- }
- elseif($mode==='verify') {
-  return ($nationalchecksum === $expected_nationalchecksum);
- }
-}
-
 # ISO/IEC 7064, MOD 97-10
 # @param $input string Must contain only characters ('0123456789').
 # @output A 2 character string containing '0123456789',
@@ -1442,65 +1297,6 @@ function _luhn($string) {
   $checksum .= $i %2 !== 0 ? $d * 2 : $d;
  }
  return array_sum(str_split($checksum)) % 10;
-}
-
-# Verhoeff checksum
-# (Credit: Adapted from Semyon Velichko's code at https://en.wikibooks.org/wiki/Algorithm_Implementation/Checksums/Verhoeff_Algorithm#PHP)
-function _verhoeff($input) {
- if((string)$input === '' || preg_match('/\D/',$input)) { return ''; } # reject non-numeric input
- $d = array(
-       array(0,1,2,3,4,5,6,7,8,9),
-       array(1,2,3,4,0,6,7,8,9,5),
-       array(2,3,4,0,1,7,8,9,5,6),
-       array(3,4,0,1,2,8,9,5,6,7),
-       array(4,0,1,2,3,9,5,6,7,8),
-       array(5,9,8,7,6,0,4,3,2,1),
-       array(6,5,9,8,7,1,0,4,3,2),
-       array(7,6,5,9,8,2,1,0,4,3),
-       array(8,7,6,5,9,3,2,1,0,4),
-       array(9,8,7,6,5,4,3,2,1,0)
-      );
-  $p = array(
-        array(0,1,2,3,4,5,6,7,8,9),
-        array(1,5,7,6,2,8,3,0,9,4),
-        array(5,8,0,3,7,9,6,1,4,2),
-        array(8,9,1,6,0,4,3,5,2,7),
-        array(9,4,5,3,1,2,6,8,7,0),
-        array(4,2,8,6,5,7,3,9,0,1),
-        array(2,7,9,3,8,0,6,4,1,5),
-        array(7,0,4,6,9,1,3,2,5,8)
-       );
-  $inv = array(0,4,3,2,1,5,6,7,8,9);
-  $r = 0;
-  foreach(array_reverse(str_split($input)) as $n => $N) {
-   $r = $d[$r][$p[($n+1)%8][$N]];
-  }
-  return $inv[$r];
-}
-
-# Damm checksum
-# (Credit: https://en.wikibooks.org/wiki/Algorithm_Implementation/Checksums/Damm_Algorithm#PHP)
-function _damm($input) {
- if((string)$input === '' || preg_match('/\D/',$input)) { return ''; } # non-numeric input
- // from http://www.md-software.de/math/DAMM_Quasigruppen.txt
- $matrix = array(
-                array(0, 3, 1, 7, 5, 9, 8, 6, 4, 2),
-                array(7, 0, 9, 2, 1, 5, 4, 8, 6, 3),
-                array(4, 2, 0, 6, 8, 7, 1, 3, 5, 9),
-                array(1, 7, 5, 0, 9, 8, 3, 4, 2, 6),
-                array(6, 1, 2, 3, 0, 4, 5, 9, 7, 8),
-                array(3, 6, 7, 4, 2, 0, 9, 5, 8, 1),
-                array(5, 8, 6, 9, 7, 2, 0, 1, 3, 4),
-                array(8, 9, 4, 5, 3, 6, 2, 0, 1, 7),
-                array(9, 4, 3, 8, 6, 1, 7, 2, 0, 5),
-                array(2, 5, 8, 1, 4, 3, 6, 7, 9, 0),
-           );
- $checksum = 0;
- for ($i=0; $i<strlen($input); $i++) {
-  $character = substr($input,$i,1);
-  $checksum = $matrix[$checksum][$character];
- }
- return $checksum;
 }
 
 # Implement the national checksum for a Finland (FI) IBAN
