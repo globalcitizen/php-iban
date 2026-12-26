@@ -381,6 +381,30 @@ foreach($test_data as $this_test) {
  $i++;
 }
 
+# === OO wrapper: methods with an optional IBAN argument ======
+#  (Country(), Checksum() and NationalChecksum() ignored the argument before)
+require_once(dirname(dirname(__FILE__)) . '/oophp-iban.php');
+$myIban = new PHP_IBAN\IBAN('GB29NWBK60161331926819');
+$test_data = array(
+			      # method			# argument			# expected
+			array('Country',		'',				'GB'),
+			array('Country',		'BE68539007547034',		'BE'),
+			array('Checksum',		'',				'29'),
+			array('Checksum',		'BE68539007547034',		'68'),
+			array('NationalChecksum',	'',				''),
+			array('NationalChecksum',	'BE68539007547034',		'34'),
+             );
+$i=0;
+foreach($test_data as $this_test) {
+ print " - OO argument test #$i... ";
+ if($myIban->{$this_test[0]}($this_test[1]) !== $this_test[2]) {
+  print "FAILED.\n";
+  exit(1);
+ }
+ print "OK.\n";
+ $i++;
+}
+
 # Verify all of the example IBANs using the validate-list script
 $example_ibans_dir = dirname(__FILE__) . '/example-ibans/';
 if(!file_exists($example_ibans_dir) && is_dir($example_ibans_dir)) {

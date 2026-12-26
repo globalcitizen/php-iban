@@ -45,14 +45,17 @@ Class IBAN {
  }
 
  public function Country($iban='') {
+  if((string)$iban !== '') { return iban_get_country_part($iban); }
   return iban_get_country_part($this->iban);
  }
 
  public function Checksum($iban='') {
+  if((string)$iban !== '') { return iban_get_checksum_part($iban); }
   return iban_get_checksum_part($this->iban);
  }
 
  public function NationalChecksum($iban='') {
+  if((string)$iban !== '') { return iban_get_nationalchecksum_part($iban); }
   return iban_get_nationalchecksum_part($this->iban);
  }
 
