@@ -364,6 +364,21 @@ foreach($test_data as $this_test) {
  print "OK.\n";
 }
 
+# === iban_mod97_10() with input that is not only digits =========
+#  (with gmp this was a ValueError on PHP 8, without gmp '1AB' passed as '1')
+foreach(array(false,true) as $disable_gmp) {
+ $__disable_iiban_gmp_extension = $disable_gmp;
+ foreach(array('12AB','1AB','',' 1') as $input) {
+  print " - iban_mod97_10('$input')" . ($disable_gmp ? ' without gmp' : '') . "... ";
+  if(iban_mod97_10($input) !== false) {
+   print "FAILED.\n";
+   exit(1);
+  }
+  print "OK.\n";
+ }
+}
+$__disable_iiban_gmp_extension = false;
+
 # === registry countries ======================================
 # Countries listed as supported in README.md must be in the registry
 $test_data = array('FK','LY','MN','SO');

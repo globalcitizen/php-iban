@@ -164,10 +164,14 @@ function iban_mod97_10_checksum($numeric_representation) {
 }
 
 # Perform MOD97-10 checksum calculation ('Germanic-level efficiency' version - thanks Chris!)
+#  (Returns false for input that is not only digits: with gmp this was a ValueError on PHP 8,
+#   without gmp a result that depended on the digits before the first other character)
 function iban_mod97_10($numeric_representation) {
  global $__disable_iiban_gmp_extension;
+ $numeric_representation = (string)$numeric_representation;
+ if($numeric_representation === '' || strspn($numeric_representation,'0123456789') !== strlen($numeric_representation)) { return false; }
  # prefer php5 gmp extension if available
- if(!($__disable_iiban_gmp_extension) && function_exists('gmp_intval') && $numeric_representation!='') { return gmp_intval(gmp_mod(gmp_init($numeric_representation, 10),'97')) === 1; }
+ if(!($__disable_iiban_gmp_extension) && function_exists('gmp_intval')) { return gmp_intval(gmp_mod(gmp_init($numeric_representation, 10),'97')) === 1; }
 
  # manual processing
  return (iban_mod97_10_checksum($numeric_representation) === 1);
