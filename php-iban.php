@@ -560,8 +560,8 @@ function iban_verify_nationalchecksum($iban) {
  return _iban_nationalchecksum_implementation($iban,'verify');
 }
 
-# Verify the correct national checksum for an IBAN
-#  (Returns the (possibly) corrected IBAN, or '' if unimplemented for this IBAN's country)
+# Set the correct national checksum for an IBAN
+#  (Returns the (possibly) corrected IBAN, with a recalculated IBAN checksum, or '' if unimplemented for this IBAN's country)
 #  (NOTE: only works for some countries)
 function iban_set_nationalchecksum($iban) {
  $result = _iban_nationalchecksum_implementation($iban,'set');
@@ -585,6 +585,7 @@ function _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum) {
 }
 
 # Internal function to overwrite the national checksum portion of an IBAN
+#  (Uses the national checksum offsets in the registry, and returns '' when the country has none)
 function _iban_nationalchecksum_set($iban,$nationalchecksum) {
  $iban = iban_to_machine_format($iban);
  $offsets = _iban_country_get_bban_part_offsets(substr($iban,0,2),'checksum');
@@ -740,20 +741,10 @@ function _iban_nationalchecksum_implementation_ee($iban,$mode) {
  return _iban_nationalchecksum_result($iban,$mode,$expected_nationalchecksum);
 }
 
-# NOTE: Worryingly at least one domestic number found within CF online is
-#       not passing national checksum support. Perhaps banks do not issue
-#       with correct RIB (French-style national checksum) despite using
-#       the legacy format? Perhaps this is a mistranscribed number?
-#        http://www.radiomariacentrafrique.org/virement-bancaire.aspx
-#	  ie. CF19 20001 00001 01401832401 40
-#	The following two numbers work:
-#        http://fondationvoixducoeur.net/fr/pour-contribuer.html
-#	  ie. CF4220002002003712551080145 and CF4220001004113717538890110
-#       Since in the latter case the bank is the same as the former and
-#       the French structure, terminology and 2/3 correct is a fairly high
-#       correlation, we are going to assume that the first error is theirs.
-#
 # Implement the national checksum for a Central African Republic (CF) IBAN
+#  The French RIB key, like the other CEMAC countries.
+#  (NOTE: One IBAN published online, CF19 20001 00001 01401832401 40, fails the key, while other
+#         published IBANs of the same bank pass, so it is assumed to be a mistranscription)
 function _iban_nationalchecksum_implementation_cf($iban,$mode) {
  return _iban_nationalchecksum_implementation_fr($iban,$mode);
 }
@@ -912,7 +903,7 @@ function _iban_nationalchecksum_implementation_fr($iban,$mode) {
  $bban = iban_get_bban_part($iban);
  # convert to numeric form
  $bban_numeric_form = _iban_nationalchecksum_implementation_fr_letters2numbers_helper($bban);
- # if the result was null, something is horribly wrong
+ # null for a character other than a digit or letter (the BBAN format check already rules this out)
  if(is_null($bban_numeric_form)) { return ''; }
  # actual implementation: 97 - mod97( bank code "Code banque" . branch code "Code guichet" . account number "Numéro de compte" . '00' )
  #  The account number has 11 characters in France and 12 digits in UEMOA countries.
@@ -1110,6 +1101,8 @@ function _iso7064_mod97_10_generated($input) {
 #  The BBAN is a 7 digit bank code followed by a 10 digit account number. The last digit
 #  of both is an ISO 7064 MOD 11,10 check digit.
 #  'find' returns both check digits as '<bank code> and <account number>'.
+#  (Handles the modes itself: the two check digits are in different places of the BBAN,
+#   so there are no national checksum offsets in the registry)
 #  (Source: HNB, Odluka o konstrukciji i upotrebi IBAN, Narodne novine 162/2004)
 function _iban_nationalchecksum_implementation_hr($iban,$mode) {
  $bban = iban_get_bban_part($iban);
@@ -1151,6 +1144,8 @@ function _iban_nationalchecksum_implementation_me($iban,$mode) {
 #  account number and a second check digit. Both check digits are MOD 10 with the
 #  weights 9,7,3,1 (repeated): over the bank and branch code, and over the account number.
 #  'find' returns both check digits as '<bank and branch> and <account number>'.
+#  (Handles the modes itself: the two check digits are in different places of the BBAN,
+#   so there are no national checksum offsets in the registry)
 #  (Source: MNB rendelet 35/2017. (XII. 14.); ECBS TR201 v3.23, chapter Hungary)
 function _iban_nationalchecksum_implementation_hu($iban,$mode) {
  $bban = iban_get_bban_part($iban);
@@ -1179,7 +1174,7 @@ function _iban_nationalchecksum_implementation_hu_helper($digits) {
  return (string)((10 - ($sum % 10)) % 10);
 }
 
-# Implement the national checksum for an Macedonia (MK) IBAN
+# Implement the national checksum for a North Macedonia (MK) IBAN
 #  (NOTE: Reverse engineered)
 function _iban_nationalchecksum_implementation_mk($iban,$mode) {
  return _iban_nationalchecksum_implementation_mod97_10($iban,$mode);
@@ -1215,6 +1210,8 @@ function _iban_nationalchecksum_implementation_si($iban,$mode) {
 #  A part that would need check digit 10 is invalid, and the base number must contain
 #  at least two non-zero digits.
 #  'find' returns both check digits as '<prefix> and <base number>'.
+#  (Handles the modes itself: the two check digits are in different places of the BBAN,
+#   so there are no national checksum offsets in the registry)
 #  (Source: Czech National Bank, Decree No. 169/2011 Coll.)
 function _iban_nationalchecksum_implementation_cz($iban,$mode) {
  $bban = iban_get_bban_part($iban);
