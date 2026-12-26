@@ -1102,23 +1102,9 @@ function _iban_nationalchecksum_implementation_verhoeff($iban,$mode,$strip_lengt
 #         or '' (empty string) on failure due to bad input.
 # (Credit: php-iso7064 @ https://github.com/globalcitizen/php-iso7064)
 function _iso7064_mod97_10_generated($input) {
- $input = strtoupper($input); # normalize
- if(!preg_match('/^[0123456789]+$/',$input)) { return ''; } # bad input
- $modulus       = 97;
- $radix         = 10;
- $output_values = '0123456789';
- $p             = 0;
- for($i=0; $i<strlen($input); $i++) {
-  $val = strpos($output_values,substr($input,$i,1));
-  if($val < 0) { return ''; } # illegal character encountered
-  $p = (($p + $val) * $radix) % $modulus;
- }
-$p = ($p*$radix) % $modulus;
- # the check is 98 - p, from 02 to 98 (do not wrap 97 and 98 to 00 and 01)
- $checksum = $modulus - $p + 1;
- $second = $checksum % $radix;
- $first = ($checksum - $second) / $radix;
- return substr($output_values,$first,1) . substr($output_values,$second,1);
+ if(!preg_match('/^[0-9]+$/',$input)) { return ''; } # bad input
+ # the check is 98 - mod97(input . '00'), from 02 to 98 (do not wrap 97 and 98 to 00 and 01)
+ return str_pad(98 - iban_mod97_10_checksum($input . '00'),2,'0',STR_PAD_LEFT);
 }
 
 # Implement the national checksum for a Croatia (HR) IBAN
