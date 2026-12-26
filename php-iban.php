@@ -164,10 +164,14 @@ function iban_mod97_10_checksum($numeric_representation) {
 }
 
 # Perform MOD97-10 checksum calculation ('Germanic-level efficiency' version - thanks Chris!)
+#  (Returns false for input that is not only digits: with gmp this was a ValueError on PHP 8,
+#   without gmp a result that depended on the digits before the first other character)
 function iban_mod97_10($numeric_representation) {
  global $__disable_iiban_gmp_extension;
+ $numeric_representation = (string)$numeric_representation;
+ if($numeric_representation === '' || strspn($numeric_representation,'0123456789') !== strlen($numeric_representation)) { return false; }
  # prefer php5 gmp extension if available
- if(!($__disable_iiban_gmp_extension) && function_exists('gmp_intval') && $numeric_representation!='') { return gmp_intval(gmp_mod(gmp_init($numeric_representation, 10),'97')) === 1; }
+ if(!($__disable_iiban_gmp_extension) && function_exists('gmp_intval')) { return gmp_intval(gmp_mod(gmp_init($numeric_representation, 10),'97')) === 1; }
 
  # manual processing
  return (iban_mod97_10_checksum($numeric_representation) === 1);
@@ -537,10 +541,10 @@ function _iban_load_mistranscriptions() {
   if(preg_match('/^ *c-(\w) = (.*?)$/',$line,$matches)) {
    # normalize the character to upper case
    $character = strtoupper($matches[1]);
-   # break the possible origins list at '/', strip quotes & spaces
-   $chars = explode(' ',str_replace('"','',preg_replace('/ *?\/ *?/','',$matches[2])));
+   # the possible origins are the quoted characters (some lines end in a space)
+   preg_match_all('/"(\w)"/',$matches[2],$origins);
    # assign as possible mistranscriptions for that character
-   $_iban_mistranscriptions[$character] = $chars;
+   $_iban_mistranscriptions[$character] = $origins[1];
   }
  }
  return true;
@@ -1308,12 +1312,12 @@ function _iban_nationalchecksum_implementation_cz($iban,$mode) {
  $base = substr($bban,10,10);
  $expected_prefix_checkdigit = _iban_nationalchecksum_implementation_cz_helper(substr($prefix,0,5),array(10,5,8,4,2));
  $expected_base_checkdigit = _iban_nationalchecksum_implementation_cz_helper(substr($base,0,9),array(6,3,7,9,10,5,8,4,2));
+ # no valid check digit exists for this account number ('find' returns '', like for Norway)
+ if($expected_prefix_checkdigit === '' || $expected_base_checkdigit === '') {
+  return ($mode==='verify') ? false : '';
+ }
  if($mode==='find') {
   return $expected_prefix_checkdigit . ' and ' . $expected_base_checkdigit;
- }
- # no valid check digit exists for this account number
- if($expected_prefix_checkdigit === '' || $expected_base_checkdigit === '') {
-  return ($mode==='set') ? '' : false;
  }
  if($mode==='set') {
   $bban[9] = $expected_prefix_checkdigit;

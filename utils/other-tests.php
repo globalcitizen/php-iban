@@ -327,6 +327,71 @@ foreach($test_data as $this_test) {
  print "OK.\n";
 }
 
+# Every possible origin in mistranscriptions.txt is one character
+#  (c-k and c-m end in a space, which used to add an empty origin)
+print " - mistranscriptions are single characters... ";
+_iban_load_mistranscriptions();
+foreach($_iban_mistranscriptions as $character=>$origins) {
+ foreach($origins as $origin) {
+  if(strlen($origin) !== 1) {
+   print "FAILED (origin '$origin' for '$character')\n";
+   exit(1);
+  }
+ }
+}
+print "OK.\n";
+
+# === 'IBAN' in front of the IBAN twice ==========================
+# iban_to_machine_format() removes 'IBAN' only once, so the country is 'IB'.
+# The getters agree with that country, and verify_iban() rejects the input.
+$input = 'IBAN IBAN AT61 1904 3002 3457 3201';
+$test_data = array(	# function			# expected
+			array('iban_get_country_part',		'IB'),
+			array('iban_get_bank_part',		''),
+			array('iban_get_branch_part',		''),
+			array('iban_get_account_part',		''),
+			array('iban_get_nationalchecksum_part',	''),
+			array('verify_iban',			false),
+             );
+foreach($test_data as $this_test) {
+ list($function,$expected) = $this_test;
+ print " - $function('$input')... ";
+ $result = $function($input);
+ if($result !== $expected) {
+  print "FAILED (expected " . var_export($expected,true) . ", received " . var_export($result,true) . ")\n";
+  exit(1);
+ }
+ print "OK.\n";
+}
+
+# === iban_mod97_10() with input that is not only digits =========
+#  (with gmp this was a ValueError on PHP 8, without gmp '1AB' passed as '1')
+foreach(array(false,true) as $disable_gmp) {
+ $__disable_iiban_gmp_extension = $disable_gmp;
+ foreach(array('12AB','1AB','',' 1') as $input) {
+  print " - iban_mod97_10('$input')" . ($disable_gmp ? ' without gmp' : '') . "... ";
+  if(iban_mod97_10($input) !== false) {
+   print "FAILED.\n";
+   exit(1);
+  }
+  print "OK.\n";
+ }
+}
+$__disable_iiban_gmp_extension = false;
+
+# === CZ/SK account numbers that would need check digit 10 =======
+#  (no valid national checksum exists: 'find' returns '', like for Norway, and 'verify' false)
+#  CZ: base number 010000018x, SK: prefix 10001x
+foreach(array('CZ' => '08000000000100000180','SK' => '08001000100000000000') as $country => $bban) {
+ $input = iban_set_checksum($country . '00' . $bban);
+ print " - national checksum of '$input'... ";
+ if(iban_find_nationalchecksum($input) !== '' || iban_verify_nationalchecksum($input) !== false || iban_set_nationalchecksum($input) !== '') {
+  print "FAILED.\n";
+  exit(1);
+ }
+ print "OK.\n";
+}
+
 # === registry countries ======================================
 # Countries listed as supported in README.md must be in the registry
 $test_data = array('FK','LY','MN','SO');
