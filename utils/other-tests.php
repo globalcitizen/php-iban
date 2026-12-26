@@ -379,6 +379,19 @@ foreach(array(false,true) as $disable_gmp) {
 }
 $__disable_iiban_gmp_extension = false;
 
+# === CZ/SK account numbers that would need check digit 10 =======
+#  (no valid national checksum exists: 'find' returns '', like for Norway, and 'verify' false)
+#  CZ: base number 010000018x, SK: prefix 10001x
+foreach(array('CZ' => '08000000000100000180','SK' => '08001000100000000000') as $country => $bban) {
+ $input = iban_set_checksum($country . '00' . $bban);
+ print " - national checksum of '$input'... ";
+ if(iban_find_nationalchecksum($input) !== '' || iban_verify_nationalchecksum($input) !== false || iban_set_nationalchecksum($input) !== '') {
+  print "FAILED.\n";
+  exit(1);
+ }
+ print "OK.\n";
+}
+
 # === registry countries ======================================
 # Countries listed as supported in README.md must be in the registry
 $test_data = array('FK','LY','MN','SO');
