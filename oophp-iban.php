@@ -13,7 +13,7 @@ Class IBAN {
  }
 
  public function Verify($iban='',$machine_format_only=false) {
-  if($iban!='') { return verify_iban($iban,$machine_format_only); }
+  if((string)$iban !== '') { return verify_iban($iban,$machine_format_only); }
   return verify_iban($this->iban,$machine_format_only);
   # we could throw exceptions of various types, but why - does it really
   # add anything? possibly some slightly better user feedback potential.
@@ -24,7 +24,7 @@ Class IBAN {
  }
 
  public function VerifyMachineFormatOnly($iban='') {
-  if($iban!='') { return verify_iban($iban,true); }
+  if((string)$iban !== '') { return verify_iban($iban,true); }
   return verify_iban($this->iban,true);
  }
 
@@ -45,14 +45,17 @@ Class IBAN {
  }
 
  public function Country($iban='') {
+  if((string)$iban !== '') { return iban_get_country_part($iban); }
   return iban_get_country_part($this->iban);
  }
 
  public function Checksum($iban='') {
+  if((string)$iban !== '') { return iban_get_checksum_part($iban); }
   return iban_get_checksum_part($this->iban);
  }
 
  public function NationalChecksum($iban='') {
+  if((string)$iban !== '') { return iban_get_nationalchecksum_part($iban); }
   return iban_get_nationalchecksum_part($this->iban);
  }
 
@@ -68,8 +71,10 @@ Class IBAN {
   return iban_find_checksum($this->iban);
  }
 
+ # Correct the IBAN of this object, and return it
  public function SetChecksum() {
   $this->iban = iban_set_checksum($this->iban);
+  return $this->iban;
  }
 
  public function ChecksumStringReplace() {
@@ -80,8 +85,10 @@ Class IBAN {
   return iban_find_nationalchecksum($this->iban);
  }
 
+ # Correct the IBAN of this object, and return it
  public function SetNationalChecksum() {
   $this->iban = iban_set_nationalchecksum($this->iban);
+  return $this->iban;
  }
 
  public function VerifyNationalChecksum() {
