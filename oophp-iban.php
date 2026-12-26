@@ -71,8 +71,10 @@ Class IBAN {
   return iban_find_checksum($this->iban);
  }
 
+ # Correct the IBAN of this object, and return it
  public function SetChecksum() {
   $this->iban = iban_set_checksum($this->iban);
+  return $this->iban;
  }
 
  public function ChecksumStringReplace() {
@@ -83,8 +85,10 @@ Class IBAN {
   return iban_find_nationalchecksum($this->iban);
  }
 
+ # Correct the IBAN of this object, and return it
  public function SetNationalChecksum() {
   $this->iban = iban_set_nationalchecksum($this->iban);
+  return $this->iban;
  }
 
  public function VerifyNationalChecksum() {
