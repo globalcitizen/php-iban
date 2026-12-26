@@ -341,6 +341,29 @@ foreach($_iban_mistranscriptions as $character=>$origins) {
 }
 print "OK.\n";
 
+# === 'IBAN' in front of the IBAN twice ==========================
+# iban_to_machine_format() removes 'IBAN' only once, so the country is 'IB'.
+# The getters agree with that country, and verify_iban() rejects the input.
+$input = 'IBAN IBAN AT61 1904 3002 3457 3201';
+$test_data = array(	# function			# expected
+			array('iban_get_country_part',		'IB'),
+			array('iban_get_bank_part',		''),
+			array('iban_get_branch_part',		''),
+			array('iban_get_account_part',		''),
+			array('iban_get_nationalchecksum_part',	''),
+			array('verify_iban',			false),
+             );
+foreach($test_data as $this_test) {
+ list($function,$expected) = $this_test;
+ print " - $function('$input')... ";
+ $result = $function($input);
+ if($result !== $expected) {
+  print "FAILED (expected " . var_export($expected,true) . ", received " . var_export($result,true) . ")\n";
+  exit(1);
+ }
+ print "OK.\n";
+}
+
 # === registry countries ======================================
 # Countries listed as supported in README.md must be in the registry
 $test_data = array('FK','LY','MN','SO');
