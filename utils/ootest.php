@@ -148,18 +148,26 @@ foreach($countries as $countrycode) {
   else {
    print "    (National checksum manually validated.)\n";
   }
-  # also check 'verify' codepath
-  if(!$myIban->VerifyNationalChecksum()) {
-   print "    (ERROR: VerifyNationalChecksum($iban) did not validate!)\n";
+ }
+ # also check 'verify' codepath
+ $result = $myIban->VerifyNationalChecksum();
+ if($result!=='') {
+  if($result!==true) {
+   print "    (ERROR: VerifyNationalChecksum() did not validate '" . $myIban->iban . "'!)\n";
    exit(1);
   }
   else {
    print "    (National checksum automatically validated.)\n";
   }
-  # also check 'set' codepath
-  $myIban->SetNationalChecksum();
-  if($myCountry->IBANExample() != $myIban->iban) {
-   print "    (ERROR: iban_set_nationalchecksum('" . $myCountry->IBANExample() . "') returned '" . $myIban->iban . "')\n";
+ }
+ # also check 'set' codepath
+ #  (on a copy: the IBAN becomes '' for a country without a national checksum)
+ $fixedIban = new PHP_IBAN\IBAN($myIban->iban);
+ $fixedIban->SetNationalChecksum();
+ $fixed_iban = $fixedIban->iban;
+ if($fixed_iban!=='') {
+  if($fixed_iban!==$myIban->iban) {
+   print "    (ERROR: SetNationalChecksum() changed '" . $myIban->iban . "' to '$fixed_iban')\n";
    exit(1);
   }
   else {
