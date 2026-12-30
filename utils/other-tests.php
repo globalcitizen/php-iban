@@ -406,6 +406,21 @@ foreach($test_data as $input) {
  }
 }
 
+# === official currency of countries that changed to the euro ==
+$test_data = array(
+			      # country	# expected
+			array('BG',	'EUR'),		# BGN until 2025-12-31
+			array('HR',	'EUR'),		# HRK until 2022-12-31
+             );
+foreach($test_data as $this_test) {
+ print " - official currency of '$this_test[0]'... ";
+ if(iban_country_get_currency_iso4217($this_test[0]) !== $this_test[1]) {
+  print "FAILED.\n";
+  exit(1);
+ }
+ print "OK.\n";
+}
+
 # === IBAN check digits 00, 01 and 99 are invalid (ISO 13616: 02-98) =====
 $test_data = array(
 			      # input					# expected
