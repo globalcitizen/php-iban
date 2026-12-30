@@ -1185,8 +1185,14 @@ function _iban_nationalchecksum_implementation_it($iban,$mode) {
 #  (weights 3,2,7,6,5,4,3,2): 11 - (sum mod 11), where 11 becomes 0. A kennitala that
 #  would need check digit 10 does not exist.
 #  (Source: ECBS TR201 v3.23, chapter Iceland)
+#  Since 2026-12-14 the kennitala of an individual is issued without a calculated check
+#  digit, and it does not show when it was issued. So only the kennitala of an organisation
+#  (first digit 4 to 7) is checked, for all others '' is returned.
+#  (Source: https://www.skra.is/folk/eg-i-thjodskra/um-kennitolur/kennitolur-an-vartolu/)
 function _iban_nationalchecksum_implementation_is($iban,$mode) {
  $kennitala = substr(iban_get_bban_part($iban),-10);
+ # not an organisation: there is no national checksum
+ if(strpos('4567',$kennitala[0]) === false) { return ''; }
  $expected_nationalchecksum = (11 - (_iban_weighted_sum(substr($kennitala,0,8),array(3,2,7,6,5,4,3,2)) % 11)) % 11;
  # a kennitala that would need check digit 10 does not exist
  $expected_nationalchecksum = ($expected_nationalchecksum === 10) ? '' : (string)$expected_nationalchecksum;

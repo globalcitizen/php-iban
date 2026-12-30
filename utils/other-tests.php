@@ -379,6 +379,33 @@ foreach(array(false,true) as $disable_gmp) {
 }
 $__disable_iiban_gmp_extension = false;
 
+# === Icelandic (IS) kennitala without a calculated check digit ===
+#  (individuals get such numbers since 2026-12-14, organisations still have a check digit)
+#  The numbers of the individuals are the test numbers from
+#  https://www.skra.is/folk/eg-i-thjodskra/um-kennitolur/kennitolur-an-vartolu/
+$test_data = array(	# kennitala		# find	# verify	# set
+			array('2811913049',	'',	'',		''),
+			array('0209804299',	'',	'',		''),
+			array('0404044400',	'',	'',		''),
+			array('1005148220',	'',	'',		''),
+			array('2412198560',	'',	'',		''),
+			array('3003228340',	'',	'',		''),
+			array('5510730339',	'3',	true,		'5510730339'),	# organisation, SWIFT registry example
+			array('5510730349',	'3',	false,		'5510730339'),	# organisation, wrong check digit
+             );
+foreach($test_data as $this_test) {
+ list($kennitala,$expected_find,$expected_verify,$expected_set) = $this_test;
+ $input = iban_set_checksum('IS00015926007654' . $kennitala);
+ if($expected_set !== '') { $expected_set = iban_set_checksum('IS00015926007654' . $expected_set); }
+ print " - Icelandic national checksum for '$input'... ";
+ $received = array(iban_find_nationalchecksum($input),iban_verify_nationalchecksum($input),iban_set_nationalchecksum($input));
+ if($received !== array($expected_find,$expected_verify,$expected_set)) {
+  print "FAILED (received " . json_encode($received) . ")\n";
+  exit(1);
+ }
+ print "OK.\n";
+}
+
 # === CZ/SK account numbers that would need check digit 10 =======
 #  (no valid national checksum exists: 'find' returns '', like for Norway, and 'verify' false)
 #  CZ: base number 010000018x, SK: prefix 10001x
