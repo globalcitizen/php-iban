@@ -163,7 +163,7 @@ Then just add the following to your `composer.json` file:
 ```json
 {
     "require": {
-        "globalcitizen/php-iban": "5.2.0"
+        "globalcitizen/php-iban": "5.2.1"
     }
 }
 ```
@@ -264,7 +264,7 @@ The following table compares __php-iban__ to other PHP projects offering IBAN-re
 
 | Project                                                        | Lic.  | Proc | OO | Began | Latest | Star  | Watch | Fork | Installs | Home culture | Deps   |
 |----------------------------------------------------------------|-------|------|----|-------|--------|-------|-------|------|----------|--------------|--------|
-| __php-iban__                                                   | LGPL3 | ✔   | ✔ | 2009  | 5.2.0  | 510   | 29    | 104  | 11.5M    | Global       | *none* |
+| __php-iban__                                                   | LGPL3 | ✔   | ✔ | 2009  | 5.2.1  | 510   | 29    | 104  | 11.5M    | Global       | *none* |
 | [iban-validation](https://github.com/jschaedl/iban-validation) | MIT   | ✘   | ✔ | 2013  | 2.7.0  | 105   | 7     | 23   | 4.1M     | German       | 2      |
 | [IsoCodes](https://github.com/ronanguilloux/IsoCodes)          | GPL3  | ✘   | ✔ | 2012  | 2.4.1  | 802   | 18    | 80   | 3.7M     | French       | 4      |
 | [SepaUtil's](https://github.com/AbcAeffchen/SepaUtilities)     | LGPL3 | ✘   | ✔ | 2014  | 2.0.2  | 31    | 7     | 11   | 2.2M     | German       | *none* |
@@ -334,6 +334,9 @@ Your Help Wanted
 
 News: December 2026
 -------------------
+
+__[Version 5.2.1](https://github.com/globalcitizen/php-iban/releases/tag/v5.2.0)__ has been released.
+* Set the currency of Bulgaria (BG) and Croatia (HR) to EUR by @bardrop in https://github.com/globalcitizen/php-iban/pull/179
 
 __[Version 5.2.0](https://github.com/globalcitizen/php-iban/releases/tag/v5.2.0)__ has been released.
 * Correct comments and use strict comparisons in the IBAN checksum by @Olympic1 in https://github.com/globalcitizen/php-iban/pull/177
