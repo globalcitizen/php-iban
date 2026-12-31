@@ -219,6 +219,7 @@ Then, when checking out `git` projects with submodules for the first time, norma
 ```sh
 # check out your project as normal
 $ git clone git@your-server.com:your/project.git
+$ cd project
 # initialize submodules
 $ git submodule init
 # update submodules
@@ -232,11 +233,13 @@ To skip these steps, add the `--recursive` argument to `git clone` when checking
 $ git clone --recursive git@your-server.com:your/project.git
 ```
 
-If you later wish to your project to use a newer version of `php-iban`, run:
+To update the submodule installed under `lib/` above, run these commands from your project root:
 
 ```sh
 # fetch changes
-$ git submodule update --remote php-iban
+$ git submodule update --remote lib/php-iban
+# stage the new submodule revision
+$ git add lib/php-iban
 # commit
 $ git commit -m 'Update php-iban submodule'
 ```
